@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>UrbanKart</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#FF5C35;--teal:#00BFA5;--blue:#4FC3F7;--yellow:#FFD54F;--red:#FF5252;--green:#4CAF50;}
+[data-theme="dark"]{
+  --bg:#0E0B0A;--bg2:#161210;--bg3:#1E1815;--card:#1E1815;--card2:#261F1B;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#F5EFE8;--text2:#9E8E82;--text3:#5A4E47;
+  --shadow:0 20px 60px rgba(0,0,0,.6);--glow:rgba(255,92,53,.15);--input-bg:#1E1815;
+}
+[data-theme="light"]{
+  --bg:#FAF7F4;--bg2:#F0EBE5;--bg3:#E8E0D8;--card:#FFFFFF;--card2:#F5EFE8;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.14);
+  --text:#1A1210;--text2:#7A6A60;--text3:#B0A098;
+  --shadow:0 8px 40px rgba(0,0,0,.12);--glow:rgba(232,64,32,.1);--input-bg:#F0EBE5;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-size:16px;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);overflow:hidden;transition:background .35s,color .35s;}
+.screen{display:none;height:100vh;flex-direction:column;overflow:hidden;position:fixed;inset:0;z-index:1;}
+.screen.active{display:flex;animation:fadeUp .35s cubic-bezier(.22,.68,0,1.2) both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── THEME TOGGLE: bottom-left, above nav, never blocks profile ─── */
+#themeToggle{
+  position:fixed;bottom:86px;left:12px;z-index:99999;
+  background:var(--card);border:1.5px solid var(--border2);
+  border-radius:100px;padding:5px 10px 5px 8px;
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  box-shadow:0 4px 20px rgba(0,0,0,.35);transition:all .3s;user-select:none;
+  opacity:0;pointer-events:none;
+}
+#themeToggle.visible{opacity:1;pointer-events:auto;}
+#themeToggle:hover{transform:scale(1.05);}
+.tgl-track{width:34px;height:18px;background:var(--bg3);border-radius:100px;position:relative;transition:background .3s;flex-shrink:0;}
+[data-theme="light"] .tgl-track{background:var(--accent);}
+.tgl-knob{width:12px;height:12px;background:var(--text2);border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .3s,background .3s;}
+[data-theme="light"] .tgl-knob{transform:translateX(16px);background:#fff;}
+#themeToggle .tgl-lbl{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--text2);}
+
+/*  BUTTONS  */
+.btn{border:none;border-radius:13px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;padding:14px 20px;transition:all .2s;width:100%;}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 18px var(--glow);}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px);}
+.btn-primary:active{transform:scale(.98);}
+.btn-outline{background:transparent;color:var(--text);border:1.5px solid var(--border2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);background:var(--glow);}
+
+/*  AUTH SCREEN  */
+#authScreen{background:var(--bg);justify-content:center;align-items:center;padding:20px;}
+.auth-bg-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,#000 20%,transparent 75%);}
+.auth-orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;}
+.ao1{width:300px;height:300px;background:var(--glow);top:-80px;right:-60px;}
+.ao2{width:200px;height:200px;background:rgba(0,191,165,.07);bottom:-40px;left:-40px;}
+.auth-card{background:var(--card);border:1px solid var(--border2);border-radius:26px;padding:32px 28px;width:100%;max-width:400px;position:relative;z-index:2;box-shadow:var(--shadow);max-height:calc(100vh - 40px);overflow-y:auto;}
+.auth-card::-webkit-scrollbar{display:none;}
+.brand{text-align:center;margin-bottom:22px;}
+.brand-name{font-family:'Fraunces',serif;font-size:32px;font-weight:700;letter-spacing:-1px;}
+.brand-name em{color:var(--accent);font-style:italic;}
+.brand-sub{font-size:13px;color:var(--text2);margin-top:3px;}
+.seg-tabs{display:flex;background:var(--input-bg);border-radius:11px;padding:3px;margin-bottom:20px;}
+.seg-tab{flex:1;padding:9px;border:none;background:transparent;color:var(--text2);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;border-radius:9px;cursor:pointer;transition:all .2s;}
+.seg-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 10px var(--glow);}
+.tab-panel{display:none;flex-direction:column;gap:13px;}
+.tab-panel.active{display:flex;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field-label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.7px;}
+.field-input{background:var(--input-bg);border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;color:var(--text);font-family:'Outfit',sans-serif;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;width:100%;}
+.field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow);}
+.field-input::placeholder{color:var(--text3);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.consent-box{background:var(--input-bg);border:1px solid var(--border);border-radius:11px;padding:11px 13px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;}
+.consent-box input[type=checkbox]{accent-color:var(--accent);margin-top:2px;cursor:pointer;flex-shrink:0;width:14px;height:14px;}
+.consent-text{font-size:12px;color:var(--text2);line-height:1.55;}
+.consent-text a{color:var(--accent);text-decoration:none;font-weight:600;}
+.forgot-link{text-align:right;margin-top:-6px;}
+.forgot-link button{background:none;border:none;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+.browse-link{text-align:center;padding:8px 0 2px;}
+.browse-link button{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;text-decoration:underline;text-underline-offset:3px;}
+
+/*  PARTNER SCREEN  */
+#partnerScreen{background:var(--bg);}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;gap:12px;}
+.back-btn{width:36px;height:36px;background:var(--card);border:1px solid var(--border2);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;transition:all .2s;flex-shrink:0;color:var(--text);}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.topbar-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;}
+.partner-body{flex:1;overflow-y:auto;padding:22px 18px 100px;}
+.partner-body::-webkit-scrollbar{display:none;}
+.eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent);margin-bottom:4px;}
+.section-title{font-family:'Fraunces',serif;font-size:24px;font-weight:700;letter-spacing:-.5px;margin-bottom:4px;}
+.section-sub{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.5;}
+.partner-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:22px;}
+.partner-card{background:var(--card);border:2px solid var(--border);border-radius:18px;padding:17px 14px;cursor:pointer;transition:all .25s;position:relative;}
+.partner-card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.2);}
+.partner-card.selected{border-color:var(--accent);background:var(--card2);box-shadow:0 0 0 3px var(--glow);}
+.partner-check{position:absolute;top:11px;right:11px;width:20px;height:20px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:800;opacity:0;transition:opacity .2s;}
+.partner-card.selected .partner-check{opacity:1;}
+.partner-icon{font-size:26px;display:block;margin-bottom:8px;}
+.partner-name{font-family:'Fraunces',serif;font-size:14px;font-weight:700;margin-bottom:2px;}
+.partner-eta{font-size:12px;color:var(--accent);font-weight:600;margin-bottom:1px;}
+.partner-fee{font-size:11px;color:var(--text2);margin-bottom:8px;}
+.partner-badge{display:inline-flex;font-size:10px;font-weight:700;padding:3px 8px;border-radius:100px;}
+.pb-v{background:rgba(255,92,53,.12);color:var(--accent);}
+.pb-f{background:rgba(255,213,79,.12);color:var(--yellow);}
+.pb-e{background:rgba(0,191,165,.12);color:var(--teal);}
+.pb-s{background:rgba(79,195,247,.12);color:var(--blue);}
+.info-panel{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:18px;margin-bottom:22px;}
+.info-panel-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.info-panel-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.info-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);}
+.info-row:last-child{border-bottom:none;padding-bottom:0;}
+.info-key{font-size:13px;color:var(--text2);}
+.info-val{font-size:13px;font-weight:600;}
+.v-ok{color:var(--teal);} .v-warn{color:var(--yellow);}
+
+/*  APP SCREEN  */
+#appScreen{background:var(--bg);}
+.app-header{background:var(--bg2);border-bottom:1px solid var(--border);padding:13px 18px;}
+.app-header-row1{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.app-logo{font-family:'Fraunces',serif;font-size:22px;font-weight:700;letter-spacing:-.5px;}
+.app-logo em{color:var(--accent);font-style:italic;}
+.header-icons{display:flex;gap:8px;align-items:center;}
+.icon-btn{width:36px;height:36px;border-radius:10px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;position:relative;transition:all .2s;color:var(--text);}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent);}
+.notif-badge{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--red);border-radius:50%;border:2px solid var(--bg2);}
+.loc-row{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text2);margin-bottom:9px;}
+.loc-pin{color:var(--accent);font-weight:700;font-size:13px;}
+.loc-change{color:var(--accent);font-weight:600;cursor:pointer;margin-left:2px;}
+.search-bar{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:9px 13px;display:flex;align-items:center;gap:8px;transition:border-color .2s;}
+.search-bar:focus-within{border-color:var(--accent);}
+.search-bar input{background:transparent;border:none;color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;outline:none;flex:1;}
+.search-bar input::placeholder{color:var(--text3);}
+.search-icon{color:var(--text3);font-size:14px;flex-shrink:0;display:flex;align-items:center;}
+.app-content{flex:1;overflow:hidden;position:relative;}
+.tab-content{display:none;height:100%;flex-direction:column;}
+.tab-content.active{display:flex;}
+.tab-scrollable{flex:1;overflow-y:auto;padding:16px 18px 90px;}
+.tab-scrollable::-webkit-scrollbar{width:3px;}
+.tab-scrollable::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/*  BOTTOM NAV  */
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--border);display:flex;padding:8px 6px 18px;z-index:20;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--text3);cursor:pointer;transition:all .2s;padding:5px 4px;border-radius:11px;font-family:'Outfit',sans-serif;position:relative;}
+.nav-btn.active{color:var(--accent);background:var(--glow);}
+.nav-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-label{font-size:10px;font-weight:600;}
+.cart-badge{position:absolute;top:1px;right:calc(50% - 18px);background:var(--accent);color:#fff;font-size:9px;font-weight:800;min-width:16px;height:16px;border-radius:8px;display:none;align-items:center;justify-content:center;padding:0 3px;}
+.cart-badge.show{display:flex;}
+
+/*  TICKER  */
+.live-ticker{background:var(--card2);border:1px solid var(--border2);border-radius:11px;padding:8px 13px;margin-bottom:16px;display:flex;align-items:center;gap:9px;overflow:hidden;}
+.ticker-pill{font-size:9px;font-weight:800;letter-spacing:1.5px;color:var(--red);text-transform:uppercase;padding:3px 7px;background:rgba(255,82,82,.12);border-radius:100px;white-space:nowrap;}
+.ticker-wrap{overflow:hidden;flex:1;}
+.ticker-text{font-size:12px;color:var(--text2);white-space:nowrap;display:inline-block;animation:ticker 24s linear infinite;}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/*  HERO  */
+.hero-banner{background:linear-gradient(135deg,var(--accent),#B83000);border-radius:18px;padding:20px 18px;margin-bottom:18px;position:relative;overflow:hidden;}
+.hero-banner::after{content:'';position:absolute;right:-20px;top:-20px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.06);}
+.hero-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,.7);margin-bottom:4px;}
+.hero-title{font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:#fff;line-height:1.3;margin-bottom:10px;}
+.hero-tags{display:flex;gap:7px;flex-wrap:wrap;}
+.hero-tag{font-size:10px;font-weight:600;padding:4px 10px;background:rgba(255,255,255,.15);color:#fff;border-radius:100px;}
+
+/*  SECTION  */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sec-head h3{font-family:'Fraunces',serif;font-size:17px;font-weight:700;letter-spacing:-.3px;}
+.see-all{font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;background:none;border:none;font-family:'Outfit',sans-serif;}
+
+/*  METRICS  */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.metric-card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:14px;position:relative;overflow:hidden;}
+.metric-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--m-color,var(--accent));border-radius:0 0 15px 15px;transform:scaleX(0);transform-origin:left;transition:transform 1s ease;}
+.metric-card.animate::after{transform:scaleX(var(--m-w,.7));}
+.metric-tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);margin-bottom:6px;}
+.metric-val{font-family:'Fraunces',serif;font-size:26px;font-weight:700;line-height:1;margin-bottom:3px;}
+.metric-delta{font-size:11px;color:var(--text2);}
+
+/*  CATEGORIES  */
+.categories{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:18px;}
+.categories::-webkit-scrollbar{display:none;}
+.cat-pill{background:var(--card);border:1.5px solid var(--border);border-radius:100px;padding:7px 14px;white-space:nowrap;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;flex-shrink:0;color:var(--text);}
+.cat-pill.active,.cat-pill:hover{border-color:var(--accent);color:var(--accent);background:var(--glow);}
+
+/*  PRODUCTS  */
+.product-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}
+.product-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:default;transition:all .2s;}
+.product-card:hover{border-color:var(--border2);box-shadow:0 6px 20px rgba(0,0,0,.12);}
+.product-img-wrap{height:105px;overflow:hidden;background:var(--bg2);position:relative;}
+.product-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .3s;}
+.product-card:hover .product-img-wrap img{transform:scale(1.04);}
+.product-uk-label{position:absolute;bottom:6px;left:6px;font-size:9px;font-weight:800;text-transform:uppercase;background:var(--accent);color:#fff;padding:2px 6px;border-radius:5px;}
+.product-body{padding:10px 11px 11px;}
+.product-name{font-size:13px;font-weight:600;margin-bottom:2px;line-height:1.3;}
+.product-sub{font-size:11px;color:var(--text2);margin-bottom:8px;}
+.product-footer{display:flex;align-items:center;justify-content:space-between;}
+.product-price{font-family:'Fraunces',serif;font-size:15px;font-weight:700;}
+.product-mrp{text-decoration:line-through;color:var(--text3);font-size:11px;font-weight:400;margin-left:3px;font-family:'Outfit',sans-serif;}
+.qty-row{display:flex;align-items:center;gap:0;}
+.qty-btn{width:28px;height:28px;border:none;border-radius:8px;cursor:pointer;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .17s;line-height:1;}
+.qty-add{background:var(--accent);color:#fff;}
+.qty-add:hover{filter:brightness(1.1);}
+.qty-add:active{transform:scale(.88);}
+.qty-sub{background:var(--card2);color:var(--text);border:1px solid var(--border2);}
+.qty-sub:hover{background:var(--red);color:#fff;border-color:var(--red);}
+.qty-num{font-size:13px;font-weight:700;min-width:22px;text-align:center;color:var(--accent);}
+
+/*  SEARCH  */
+.search-panel{margin-bottom:16px;}
+.search-results-box{background:var(--card);border:1px solid var(--border2);border-radius:14px;overflow:hidden;}
+.sri{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;transition:background .15s;}
+.sri:hover{background:var(--card2);}
+.sri:last-child{border-bottom:none;}
+.sri img{width:44px;height:44px;border-radius:9px;object-fit:cover;background:var(--bg2);flex-shrink:0;}
+.sri-info{flex:1;}
+.sri-name{font-size:13px;font-weight:600;}
+.sri-sub{font-size:11px;color:var(--text2);margin-top:1px;}
+.sri-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.sri-price{font-family:'Fraunces',serif;font-size:14px;font-weight:700;color:var(--accent);}
+.no-results{padding:28px;text-align:center;color:var(--text2);font-size:14px;}
+
+/*  ALERTS  */
+.live-row{display:flex;align-items:center;gap:7px;margin-bottom:12px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.6s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,82,82,.4)}50%{opacity:.6;box-shadow:0 0 0 5px rgba(255,82,82,0)}}
+.live-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text2);}
+.alert-card{border-radius:14px;padding:14px;margin-bottom:9px;display:flex;gap:11px;align-items:flex-start;border:1px solid;}
+.alert-card.crit{background:rgba(255,82,82,.06);border-color:rgba(255,82,82,.2);}
+.alert-card.warn{background:rgba(255,213,79,.06);border-color:rgba(255,213,79,.2);}
+.alert-card.good{background:rgba(0,191,165,.06);border-color:rgba(0,191,165,.2);}
+.alert-title{font-size:13px;font-weight:700;margin-bottom:2px;}
+.alert-desc{font-size:12px;color:var(--text2);line-height:1.5;}
+.alert-pill{display:inline-block;margin-top:6px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;}
+.ap-g{background:rgba(0,191,165,.12);color:var(--teal);}
+.ap-y{background:rgba(255,213,79,.12);color:var(--yellow);}
+.ap-r{background:rgba(255,82,82,.12);color:var(--red);}
+
+/*  TRANSPARENCY / RIDER  */
+.transp-card,.rider-card{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:18px;margin-bottom:18px;}
+.card-title{font-family:'Fraunces',serif;font-size:15px;font-weight:700;margin-bottom:12px;}
+.transp-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);}
+.transp-row:last-child{border-bottom:none;padding-bottom:0;}
+.transp-icon{font-size:15px;width:24px;text-align:center;flex-shrink:0;}
+.transp-key{flex:1;font-size:13px;color:var(--text2);}
+.transp-val{font-size:13px;font-weight:600;}
+.tv-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:100px;margin-left:5px;}
+.tv-ok{background:rgba(0,191,165,.12);color:var(--teal);}
+.tv-warn{background:rgba(255,213,79,.12);color:var(--yellow);}
+.rider-sub{font-size:12px;color:var(--text2);margin-bottom:12px;}
+.rider-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.rs{background:var(--bg2);border-radius:11px;padding:11px 8px;text-align:center;}
+.rs-v{font-family:'Fraunces',serif;font-size:19px;font-weight:700;color:var(--blue);}
+.rs-l{font-size:10px;color:var(--text2);margin-top:2px;line-height:1.3;}
+
+/*  CART  */
+.cart-empty{text-align:center;padding:60px 20px;}
+.cart-empty h3{font-family:'Fraunces',serif;font-size:20px;font-weight:600;margin-bottom:8px;}
+.cart-empty p{font-size:14px;color:var(--text2);line-height:1.6;}
+.cart-item{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:10px;display:flex;gap:12px;align-items:center;}
+.cart-item-img{width:58px;height:58px;border-radius:10px;object-fit:cover;flex-shrink:0;background:var(--bg2);}
+.cart-item-info{flex:1;}
+.cart-item-name{font-size:14px;font-weight:600;margin-bottom:2px;}
+.cart-item-sub{font-size:11px;color:var(--text2);}
+.cart-item-right{display:flex;flex-direction:column;align-items:flex-end;gap:7px;}
+.cart-item-price{font-family:'Fraunces',serif;font-size:16px;font-weight:700;color:var(--accent);}
+.cart-qty-row{display:flex;align-items:center;gap:6px;}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:4px;border-radius:6px;transition:all .2s;display:flex;align-items:center;}
+.del-btn:hover{color:var(--red);background:rgba(255,82,82,.1);}
+.cart-summary{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:18px;margin-bottom:16px;}
+.cart-summary-title{font-family:'Fraunces',serif;font-size:15px;font-weight:700;margin-bottom:13px;}
+.summary-row{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;color:var(--text2);}
+.summary-row.total{font-weight:700;font-size:16px;color:var(--text);border-top:1px solid var(--border);padding-top:12px;margin-top:6px;}
+
+/*  OVERLAY / SHEETS  */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:1000;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+.overlay.hidden{display:none;}
+.sheet{background:var(--bg2);border-radius:22px 22px 0 0;padding:22px 20px 34px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;animation:sheetUp .32s cubic-bezier(.22,.68,0,1.2);}
+.sheet::-webkit-scrollbar{display:none;}
+@keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:38px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px;}
+.sheet-title{font-family:'Fraunces',serif;font-size:20px;font-weight:700;margin-bottom:18px;}
+
+/*  ADDRESS CARDS  */
+.address-card{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .2s;}
+.address-card:hover,.address-card.selected{border-color:var(--accent);background:var(--glow);}
+.addr-type-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--accent);margin-bottom:4px;}
+.addr-text{font-size:13px;}
+.addr-name{font-size:12px;color:var(--text2);margin-top:2px;}
+.add-addr-btn{background:transparent;border:1.5px dashed var(--border2);border-radius:14px;padding:14px;width:100%;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;transition:all .2s;margin-bottom:18px;}
+.add-addr-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/*  ADDRESS FORM  */
+.addr-type-row{display:flex;gap:8px;margin-bottom:6px;}
+.atype-btn{flex:1;padding:8px;background:var(--card);border:1.5px solid var(--border);border-radius:10px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;transition:all .2s;}
+.atype-btn.active{border-color:var(--accent);color:var(--accent);background:var(--glow);}
+.addr-form{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.for-others-row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .2s;}
+.for-others-row:hover{border-color:var(--accent);}
+.tog-sw{width:38px;height:21px;background:var(--border2);border-radius:100px;position:relative;transition:background .25s;flex-shrink:0;}
+.tog-sw.on{background:var(--accent);}
+.tog-knob{width:15px;height:15px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:transform .25s;box-shadow:0 1px 4px rgba(0,0,0,.25);}
+.tog-sw.on .tog-knob{transform:translateX(17px);}
+.tog-text{flex:1;}
+.tog-label{font-size:13px;font-weight:600;}
+.tog-sub{font-size:11px;color:var(--text2);}
+.others-fields{display:flex;flex-direction:column;gap:9px;padding-top:2px;}
+
+/*  PAYMENT  */
+.pay-section-title{font-family:'Fraunces',serif;font-size:15px;font-weight:700;margin-bottom:10px;}
+.pay-divider{text-align:center;font-size:12px;color:var(--text3);margin:6px 0;display:flex;align-items:center;gap:10px;}
+.pay-divider::before,.pay-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.pay-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.pay-opt{background:var(--card);border:1.5px solid var(--border);border-radius:13px;padding:13px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .2s;}
+.pay-opt:hover,.pay-opt.selected{border-color:var(--accent);background:var(--glow);}
+.pay-opt input[type=radio]{accent-color:var(--accent);width:16px;height:16px;flex-shrink:0;}
+.po-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;}
+.po-name{font-size:14px;font-weight:600;}
+.po-desc{font-size:11px;color:var(--text2);margin-top:1px;}
+
+/*  ORDER PLACED / DELIVERY TRACKING  */
+.order-placed-view{padding:4px 0 20px;}
+.order-tracking-card{background:var(--card);border:1px solid var(--border2);border-radius:18px;overflow:hidden;margin-bottom:16px;}
+.tracking-header{background:linear-gradient(135deg,var(--accent),#B83000);padding:18px 18px 14px;text-align:center;}
+.tracking-order-id{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.75);margin-bottom:4px;}
+.tracking-title{font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:#fff;}
+.tracking-eta{font-size:13px;color:rgba(255,255,255,.85);margin-top:4px;}
+.tracking-body{padding:18px;}
+.track-steps{display:flex;flex-direction:column;gap:0;}
+.track-step{display:flex;align-items:flex-start;gap:14px;padding:10px 0;}
+.track-step:first-child{padding-top:0;}
+.track-step:last-child{padding-bottom:0;}
+.step-left{display:flex;flex-direction:column;align-items:center;gap:0;}
+.step-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:2px;}
+.step-dot.done{background:var(--teal);}
+.step-dot.active{background:var(--accent);animation:pulse 1.5s infinite;}
+.step-dot.pending{background:var(--border2);border:2px solid var(--border2);}
+.step-line{width:2px;flex:1;min-height:28px;margin-top:2px;}
+.step-line.done{background:var(--teal);}
+.step-line.pending{background:var(--border);}
+.step-right{flex:1;padding-bottom:10px;}
+.step-label{font-size:14px;font-weight:600;}
+.step-label.pending{color:var(--text2);}
+.step-time{font-size:12px;color:var(--text2);margin-top:2px;}
+
+/*  COUNTDOWN TIMER  */
+.countdown-wrap{background:var(--card);border:1px solid var(--border2);border-radius:18px;padding:20px;margin-bottom:16px;text-align:center;}
+.countdown-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text2);margin-bottom:10px;}
+.countdown-display{display:flex;align-items:center;justify-content:center;gap:10px;}
+.countdown-block{background:var(--bg2);border-radius:12px;padding:12px 16px;min-width:64px;}
+.countdown-num{font-family:'Fraunces',serif;font-size:32px;font-weight:700;color:var(--accent);line-height:1;text-align:center;}
+.countdown-unit{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);text-align:center;margin-top:3px;}
+.countdown-sep{font-family:'Fraunces',serif;font-size:28px;font-weight:700;color:var(--text3);margin-top:-8px;}
+.countdown-status{font-size:13px;color:var(--text2);margin-top:12px;line-height:1.5;}
+
+/*  ORDERS TAB  */
+.order-hist-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px;}
+.oh-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.oh-id{font-size:12px;font-weight:700;color:var(--text2);}
+.oh-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:100px;}
+.s-delivered{background:rgba(0,191,165,.12);color:var(--teal);}
+.s-processing{background:rgba(255,213,79,.12);color:var(--yellow);}
+.oh-items{font-size:13px;font-weight:500;margin-bottom:5px;}
+.oh-meta{font-size:12px;color:var(--text2);display:flex;gap:12px;flex-wrap:wrap;}
+
+/*  PROFILE  */
+.profile-header{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px 20px;margin-bottom:14px;text-align:center;position:relative;}
+.profile-edit-btn{position:absolute;top:14px;right:14px;background:var(--card2);border:1px solid var(--border2);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;}
+.profile-edit-btn:hover{background:var(--glow);}
+.profile-avatar{width:72px;height:72px;background:linear-gradient(135deg,var(--accent),#B83000);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:28px;font-weight:700;color:#fff;margin:0 auto 12px;}
+.profile-name{font-family:'Fraunces',serif;font-size:20px;font-weight:700;margin-bottom:2px;}
+.profile-email{font-size:13px;color:var(--text2);}
+.profile-phone{font-size:13px;color:var(--text2);}
+.profile-section{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:14px;}
+.profile-item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;}
+.profile-item:last-child{border-bottom:none;}
+.profile-item:hover{background:var(--card2);}
+.pi-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.pi-info{flex:1;}
+.pi-label{font-size:14px;font-weight:500;}
+.pi-sub{font-size:12px;color:var(--text2);}
+.pi-arrow{color:var(--text3);font-size:16px;font-weight:700;}
+.logout-btn{width:100%;background:rgba(255,82,82,.08);border:1.5px solid rgba(255,82,82,.22);border-radius:14px;padding:14px;font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;color:var(--red);cursor:pointer;transition:all .2s;margin-bottom:20px;}
+.logout-btn:hover{background:var(--red);color:#fff;}
+
+/*  EDIT PROFILE SHEET  */
+.edit-profile-form{display:flex;flex-direction:column;gap:12px;}
+
+/*  DASHBOARD  */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:18px;}
+.dc{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px;text-align:center;}
+.dc-v{font-family:'Fraunces',serif;font-size:20px;font-weight:700;}
+.dc-v.g{color:var(--teal);} .dc-v.y{color:var(--yellow);} .dc-v.r{color:var(--red);}
+.dc-l{font-size:10px;color:var(--text2);margin-top:2px;line-height:1.3;}
+.bch-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:18px;}
+.bch-title{font-family:'Fraunces',serif;font-size:14px;font-weight:700;margin-bottom:14px;}
+.bch-bars{display:flex;align-items:flex-end;gap:8px;height:80px;}
+.bch-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;}
+.bch-bar{width:100%;border-radius:5px 5px 0 0;}
+.bch-lbl{font-size:9px;color:var(--text3);}
+.prob-list{display:flex;flex-direction:column;gap:9px;}
+.prob-row{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:13px 15px;display:flex;align-items:center;gap:11px;}
+.prob-n{font-size:10px;font-weight:800;color:var(--text3);width:18px;flex-shrink:0;}
+.prob-c{flex:1;}
+.prob-name{font-size:13px;font-weight:600;margin-bottom:1px;}
+.prob-st{font-size:11px;}
+.prob-st.g{color:var(--teal);} .prob-st.y{color:var(--yellow);}
+.prob-pct{font-size:12px;font-weight:800;}
+.prob-pct.g{color:var(--teal);} .prob-pct.y{color:var(--yellow);}
+
+/*  FOUNDER'S NOTE  */
+.founder-note{background:var(--card2);border:1.5px solid var(--border2);border-radius:18px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden;}
+.founder-note::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(180deg,var(--accent),#B83000);}
+.founder-avatar-row{display:flex;align-items:center;gap:11px;margin-bottom:11px;}
+.founder-av{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),#B83000);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:18px;font-weight:700;color:#fff;flex-shrink:0;}
+.founder-meta{flex:1;}
+.founder-name{font-size:13px;font-weight:700;}
+.founder-role{font-size:11px;color:var(--text2);}
+.founder-badge{font-size:9px;font-weight:800;padding:2px 8px;border-radius:100px;background:rgba(255,92,53,.12);color:var(--accent);letter-spacing:.5px;}
+.founder-text{font-size:13px;color:var(--text2);line-height:1.65;font-style:italic;}
+.founder-text strong{color:var(--text);font-style:normal;}
+
+/*  PRICE DNA  */
+.dna-sheet-bar{display:flex;height:18px;border-radius:100px;overflow:hidden;margin:14px 0 6px;}
+.dna-seg{height:100%;transition:flex .4s ease;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff;}
+.dna-legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
+.dna-item{display:flex;align-items:center;gap:7px;font-size:12px;}
+.dna-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.dna-compare-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--text2);margin:14px 0 8px;display:flex;align-items:center;gap:8px;}
+.dna-compare-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.compare-row{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:10px;}
+.compare-row:last-child{border-bottom:none;}
+.compare-platform{font-size:12px;font-weight:600;flex:1;}
+.compare-bar-wrap{flex:2;height:8px;background:var(--bg2);border-radius:100px;overflow:hidden;}
+.compare-bar{height:100%;border-radius:100px;transition:width .5s ease;}
+.compare-price{font-size:12px;font-weight:700;min-width:36px;text-align:right;}
+.compare-save{font-size:10px;font-weight:700;padding:1px 6px;border-radius:100px;background:rgba(0,191,165,.12);color:var(--teal);}
+
+/*  GREEN SCORE  */
+.green-score-card{background:var(--card);border:1.5px solid rgba(76,175,80,.25);border-radius:18px;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;}
+.green-score-card::after{content:'';position:absolute;right:-4px;bottom:-8px;font-size:60px;opacity:.08;}
+.gs-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.gs-title{font-size:13px;font-weight:700;}
+.gs-score-pill{background:rgba(76,175,80,.12);color:var(--green);font-size:11px;font-weight:800;padding:3px 10px;border-radius:100px;}
+.gs-bars{display:flex;flex-direction:column;gap:7px;}
+.gs-row{display:flex;align-items:center;gap:9px;}
+.gs-label{font-size:11px;color:var(--text2);min-width:72px;}
+.gs-track{flex:1;height:8px;background:var(--bg2);border-radius:100px;overflow:hidden;}
+.gs-fill{height:100%;border-radius:100px;transition:width 1.2s ease;}
+.gs-val{font-size:11px;font-weight:700;min-width:32px;text-align:right;}
+.gs-total{margin-top:12px;padding-top:11px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.gs-total-label{font-size:12px;color:var(--text2);}
+.gs-total-val{font-family:'Fraunces',serif;font-size:18px;font-weight:700;color:var(--green);}
+
+/*  RIDER STORIES  */
+.rider-stories-wrap{margin-bottom:18px;}
+.rs-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;}
+.rs-scroll::-webkit-scrollbar{display:none;}
+.rider-story-card{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:14px;min-width:170px;flex-shrink:0;cursor:pointer;transition:all .2s;}
+.rider-story-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.rsc-avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;margin-bottom:9px;border:2px solid var(--border2);}
+.rsc-name{font-size:13px;font-weight:700;margin-bottom:1px;}
+.rsc-since{font-size:11px;color:var(--text2);margin-bottom:8px;}
+.rsc-stat-row{display:flex;gap:7px;}
+.rsc-stat{background:var(--bg2);border-radius:8px;padding:5px 8px;text-align:center;flex:1;}
+.rsc-sv{font-size:12px;font-weight:700;color:var(--teal);}
+.rsc-sl{font-size:9px;color:var(--text3);margin-top:1px;}
+
+/*  SMART REORDER  */
+.reorder-card{background:var(--card);border:1px solid var(--border2);border-radius:16px;padding:14px;margin-bottom:16px;}
+.reorder-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+.reorder-icon{font-size:20px;}
+.reorder-title{font-size:13px;font-weight:700;flex:1;}
+.reorder-badge{background:rgba(255,213,79,.12);color:var(--yellow);font-size:10px;font-weight:700;padding:2px 8px;border-radius:100px;}
+.reorder-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
+.reorder-item:last-child{border-bottom:none;}
+.reorder-img{width:40px;height:40px;border-radius:9px;object-fit:cover;flex-shrink:0;}
+.reorder-info{flex:1;}
+.reorder-name{font-size:12px;font-weight:600;}
+.reorder-hint{font-size:11px;color:var(--yellow);margin-top:1px;}
+.reorder-btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:'Outfit',sans-serif;}
+
+/*  TOAST  */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-10px);background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:10px 18px;font-size:13px;font-weight:500;z-index:99999;opacity:0;transition:all .3s;white-space:nowrap;box-shadow:var(--shadow);pointer-events:none;max-width:calc(100vw - 32px);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:var(--teal);color:var(--teal);}
+.toast.error{border-color:var(--red);color:var(--red);}
+
+/*  LOYALTY POINTS BANNER  */
+.loyalty-banner{background:linear-gradient(135deg,#7C3AED,#4F46E5);border-radius:16px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .2s;}
+.loyalty-banner:hover{transform:scale(1.01);}
+.loyalty-icon{font-size:28px;flex-shrink:0;}
+.loyalty-info{flex:1;}
+.loyalty-pts{font-family:'Fraunces',serif;font-size:22px;font-weight:700;color:#fff;line-height:1;}
+.loyalty-sub{font-size:12px;color:rgba(255,255,255,.75);margin-top:2px;}
+.loyalty-badge{background:rgba(255,255,255,.2);color:#fff;font-size:10px;font-weight:700;padding:4px 10px;border-radius:100px;white-space:nowrap;}
+
+/*  AI SMART CART  */
+.ai-suggest-wrap{background:var(--card);border:1.5px solid rgba(108,58,199,.35);border-radius:16px;padding:14px;margin-bottom:16px;position:relative;overflow:hidden;}
+.ai-suggest-wrap::before{content:' AI';position:absolute;top:10px;right:12px;font-size:10px;font-weight:800;color:#7C3AED;letter-spacing:.5px;}
+.ai-suggest-title{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text);}
+.ai-chips{display:flex;gap:7px;flex-wrap:wrap;}
+.ai-chip{background:rgba(108,58,199,.1);border:1px solid rgba(108,58,199,.25);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:600;color:#7C3AED;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.ai-chip:hover{background:rgba(108,58,199,.2);}
+
+/*  LIVE RIDER TRACKER  */
+.rider-map-card{background:var(--card);border:1px solid var(--border2);border-radius:18px;overflow:hidden;margin-bottom:16px;}
+.rider-map-header{padding:14px 16px 10px;display:flex;align-items:center;justify-content:space-between;}
+.rider-map-title{font-family:'Fraunces',serif;font-size:15px;font-weight:700;}
+.rider-live-pill{background:rgba(255,82,82,.12);color:var(--red);font-size:10px;font-weight:800;padding:3px 9px;border-radius:100px;letter-spacing:.5px;display:flex;align-items:center;gap:5px;}
+.rider-live-dot{width:6px;height:6px;background:var(--red);border-radius:50%;animation:pulse 1.2s infinite;}
+.map-canvas{height:140px;background:var(--bg2);position:relative;overflow:hidden;border-radius:0;}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:28px 28px;}
+.map-road-h{position:absolute;left:0;right:0;height:8px;background:rgba(255,255,255,.07);border-radius:4px;}
+.map-road-v{position:absolute;top:0;bottom:0;width:8px;background:rgba(255,255,255,.07);border-radius:4px;}
+.map-rider{position:absolute;width:32px;height:32px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 0 6px var(--glow);animation:riderPulse 1.8s ease infinite,riderMove 8s ease-in-out infinite;}
+@keyframes riderPulse{0%,100%{box-shadow:0 0 0 4px var(--glow)}50%{box-shadow:0 0 0 10px rgba(255,92,53,0)}}
+@keyframes riderMove{0%{left:10%;top:60%}25%{left:35%;top:40%}50%{left:55%;top:55%}75%{left:70%;top:30%}100%{left:10%;top:60%}}
+.map-dest{position:absolute;right:18%;top:20%;width:28px;height:28px;background:var(--teal);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 0 5px rgba(0,191,165,.2);}
+.map-dest-label{position:absolute;right:calc(18% + 32px);top:18%;font-size:10px;font-weight:700;color:var(--teal);white-space:nowrap;}
+.rider-info-row{padding:10px 16px 14px;display:flex;gap:12px;}
+.ri-block{flex:1;text-align:center;}
+.ri-val{font-family:'Fraunces',serif;font-size:18px;font-weight:700;color:var(--accent);}
+.ri-lbl{font-size:10px;color:var(--text2);margin-top:1px;}
+
+/*  10-MIN DELIVERY OPTION  */
+.flash-partner{background:linear-gradient(135deg,#FF5C35,#FF0080);animation:flashGlow 2s ease-in-out infinite;}
+@keyframes flashGlow{0%,100%{box-shadow:0 0 0 3px rgba(255,92,53,.25)}50%{box-shadow:0 0 0 6px rgba(255,0,128,.3)}}
+</style>
+</head>
+<body>
+
+<!--  THEME TOGGLE (bottom-left, always clear)  -->
+<div id="themeToggle" onclick="toggleTheme()">
+  <span id="themeIcon"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+  <div class="tgl-track"><div class="tgl-knob"></div></div>
+  <span class="tgl-lbl" id="themeLabel">DARK</span>
+</div>
+
+<!--  TOAST  -->
+<div class="toast" id="toast"></div>
+
+<!--  CHECKOUT OVERLAY  -->
+<div class="overlay hidden" id="overlay">
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<!-- 
+     AUTH SCREEN
+ -->
+<div id="authScreen" class="screen active">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-orb ao1"></div>
+  <div class="auth-orb ao2"></div>
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-name">Urban<em>Kart</em></div>
+      <div class="brand-sub">India's responsible commerce platform</div>
+    </div>
+    <div class="seg-tabs">
+      <button class="seg-tab active" onclick="authTab('signin')">Sign In</button>
+      <button class="seg-tab" onclick="authTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- SIGN IN -->
+    <div class="tab-panel active" id="p-signin">
+      <div class="field">
+        <div class="field-label">Phone / Email</div>
+        <input class="field-input" id="si-id" type="text" placeholder="+91 98765 43210 or email">
+      </div>
+      <div class="field">
+        <div class="field-label">Password</div>
+        <input class="field-input" id="si-pw" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')handleSignIn()">
+      </div>
+      <div class="forgot-link"><button onclick="toast('Reset link sent to your email','success')">Forgot password?</button></div>
+      <button class="btn btn-primary" onclick="handleSignIn()">Sign In</button>
+      <div class="browse-link"><button onclick="browseOnly()">Browse without signing in</button></div>
+    </div>
+
+    <!-- SIGN UP -->
+    <div class="tab-panel" id="p-signup">
+      <div class="field-row">
+        <div class="field"><div class="field-label">First Name</div><input class="field-input" id="su-fn" type="text" placeholder="Aryan"></div>
+        <div class="field"><div class="field-label">Last Name</div><input class="field-input" id="su-ln" type="text" placeholder="Mehta"></div>
+      </div>
+      <div class="field"><div class="field-label">Phone</div><input class="field-input" id="su-ph" type="tel" placeholder="+91 98765 43210"></div>
+      <div class="field"><div class="field-label">Email</div><input class="field-input" id="su-em" type="email" placeholder="aryan@email.com"></div>
+      <div class="field"><div class="field-label">Password</div><input class="field-input" id="su-pw" type="password" placeholder="Min 8 characters"></div>
+      <label class="consent-box">
+        <input type="checkbox" id="su-c1" checked>
+        <span class="consent-text">I agree to <a href="#">Terms</a> & <a href="#">Privacy Policy</a>. DPDPA 2023 compliant.</span>
+      </label>
+      <label class="consent-box">
+        <input type="checkbox" id="su-c2">
+        <span class="consent-text">Send me offers & updates. (Optional)</span>
+      </label>
+      <button class="btn btn-primary" onclick="handleSignUp()">Create Account</button>
+      <div class="browse-link"><button onclick="browseOnly()">Browse without signing in</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 
+     DELIVERY PARTNER SCREEN
+ -->
+<div id="partnerScreen" class="screen">
+  <div class="topbar">
+    <div class="back-btn" onclick="showScreen('authScreen')">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15,18 9,12 15,6"/></svg>
+    </div>
+    <div class="topbar-title">Choose Delivery</div>
+  </div>
+  <div class="partner-body">
+    <div class="eyebrow">Step 2 of 2</div>
+    <div class="section-title">Pick your partner</div>
+    <div class="section-sub">Live ETAs from Bandra West, Mumbai 400050</div>
+    <div class="partner-grid">
+      <div class="partner-card flash-partner selected" onclick="pickPartner(this,'Flash10','8–12','99')" style="grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:16px;">
+        <div class="partner-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <span class="partner-icon" style="color:#fff;"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg></span>
+        <div style="flex:1;">
+          <div class="partner-name" style="color:#fff;font-size:15px;">Flash10 — 10-Minute Delivery</div>
+          <div class="partner-eta" style="color:rgba(255,255,255,.9);">8–12 min · Hyperlocal dark store</div>
+          <div class="partner-fee" style="color:rgba(255,255,255,.75);">₹99 delivery · Limited items</div>
+        </div>
+        <span class="partner-badge" style="background:rgba(255,255,255,.2);color:#fff;">NEW</span>
+      </div>
+      <div class="partner-card" onclick="pickPartner(this,'UK Standard','35–45','29')">
+        <div class="partner-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <span class="partner-icon" style="color:var(--accent);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 0 0-1-1h-1l-3 10"/><path d="M9 6h5l3 5.5"/><path d="M5.5 14l3-8"/></svg></span>
+        <div class="partner-name">UK Standard</div>
+        <div class="partner-eta">35–45 min</div>
+        <div class="partner-fee">₹29 delivery</div>
+        <span class="partner-badge pb-v">Best Value</span>
+      </div>
+      <div class="partner-card" onclick="pickPartner(this,'Express','18–28','59')">
+        <div class="partner-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <span class="partner-icon" style="color:var(--accent);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg></span>
+        <div class="partner-name">Express</div>
+        <div class="partner-eta">18–28 min</div>
+        <div class="partner-fee">₹59 delivery</div>
+        <span class="partner-badge pb-f">Speedy</span>
+      </div>
+      <div class="partner-card" onclick="pickPartner(this,'EcoRide','45–60','15')">
+        <div class="partner-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <span class="partner-icon" style="color:var(--accent);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg></span>
+        <div class="partner-name">EcoRide</div>
+        <div class="partner-eta">45–60 min</div>
+        <div class="partner-fee">₹15 delivery</div>
+        <span class="partner-badge pb-e">Eco</span>
+      </div>
+      <div class="partner-card" onclick="pickPartner(this,'SafeRide Pro','40–55','39')">
+        <div class="partner-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg></div>
+        <span class="partner-icon" style="color:var(--accent);"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        <div class="partner-name">SafeRide Pro</div>
+        <div class="partner-eta">40–55 min</div>
+        <div class="partner-fee">₹39 delivery</div>
+        <span class="partner-badge pb-s">Safety+</span>
+      </div>
+    </div>
+    <div class="info-panel">
+      <div class="info-panel-title">Full Delivery Transparency</div>
+      <div class="info-row"><div class="info-key">Rider minimum wage/delivery</div><div class="info-val v-ok">₹42 guaranteed</div></div>
+      <div class="info-row"><div class="info-key">Speed cap (GPS enforced)</div><div class="info-val v-ok">40 km/h max</div></div>
+      <div class="info-row"><div class="info-key">Accident insurance</div><div class="info-val v-ok">₹5 lakh / rider</div></div>
+      <div class="info-row"><div class="info-key">Daily delivery cap</div><div class="info-val v-ok">40 orders max</div></div>
+      <div class="info-row"><div class="info-key">FSSAI dark store compliance</div><div class="info-val v-warn">Kurla: re-audit pending</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="enterApp()">Confirm & Shop Now</button>
+  </div>
+</div>
+
+<!-- 
+     MAIN APP SCREEN
+ -->
+<div id="appScreen" class="screen">
+  <div class="app-header">
+    <div class="app-header-row1">
+      <div class="app-logo">Urban<em>Kart</em></div>
+      <div class="header-icons">
+        <div class="icon-btn" onclick="activateTab('orders')" title="Orders">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <div class="icon-btn" onclick="activateTab('orders')" title="Notifications">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="notif-badge"></div>
+        </div>
+        <div class="icon-btn" id="avatarBtn" onclick="activateTab('profile')" style="background:var(--accent);border-color:var(--accent);color:#fff;font-family:'Fraunces',serif;font-weight:700;font-size:15px;letter-spacing:0;">A</div>
+      </div>
+    </div>
+    <div class="loc-row">
+      <span class="loc-pin"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+      <span id="deliveryAddrDisplay">Bandra West, Mumbai 400050</span>
+      <span class="loc-change" onclick="openAddressChange()">Change</span>
+    </div>
+    <div class="search-bar">
+      <span class="search-icon">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </span>
+      <input type="text" id="searchInput" placeholder="Search milk, eggs, rice, vegetables..." oninput="handleSearch(this.value)" onkeydown="if(event.key==='Escape')clearSearch()">
+      <span class="search-icon" id="searchClear" style="display:none;cursor:pointer;" onclick="clearSearch()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </span>
+    </div>
+  </div>
+
+  <div class="app-content">
+
+    <!-- HOME TAB -->
+    <div class="tab-content active" id="tab-home">
+      <div class="tab-scrollable">
+        <div id="searchPanel" style="display:none;">
+          <div class="sec-head"><h3 id="searchHeading">Results</h3><button class="see-all" onclick="clearSearch()">Clear</button></div>
+          <div class="search-panel"><div class="search-results-box" id="searchList"></div></div>
+        </div>
+        <div id="homeContent">
+          <div class="live-ticker">
+            <span class="ticker-pill">LIVE</span>
+            <div class="ticker-wrap">
+              <span class="ticker-text">FSSAI audit cleared – Andheri Dark Store &nbsp;·&nbsp; Fair wage rollout complete – Mumbai &nbsp;·&nbsp; Discount burn −18% MoM &nbsp;·&nbsp; DPDPA 100% compliant &nbsp;·&nbsp; NPS +14 pts post-relaunch &nbsp;·&nbsp; FSSAI audit cleared – Andheri Dark Store &nbsp;·&nbsp; Fair wage rollout complete – Mumbai &nbsp;·&nbsp;</span>
+            </div>
+          </div>
+
+          <!-- FOUNDER'S COMEBACK NOTE -->
+          <div class="founder-note">
+            <div class="founder-avatar-row">
+              <div class="founder-av">A</div>
+              <div class="founder-meta">
+                <div class="founder-name">Aryan Mehta</div>
+                <div class="founder-role">Founder & CEO, UrbanKart</div>
+              </div>
+              <div class="founder-badge">COMEBACK</div>
+            </div>
+            <div class="founder-text">"We failed because we <strong>chased growth over trust</strong> — fake discounts, unpaid riders, and regulatory shortcuts. We've spent 6 months fixing every single one. <strong>UrbanKart 2.0 is built to last, not just to scale.</strong> Every rupee you spend here is 100% transparent."</div>
+          </div>
+
+          <div class="hero-banner">
+            <div class="hero-label">UrbanKart Rebuilt</div>
+            <div class="hero-title">Reliable, Ethical &<br>Transparently Priced.</div>
+            <div class="hero-tags"><span class="hero-tag">No Bait Discounts</span><span class="hero-tag">35–45 min ETA</span><span class="hero-tag">Fair Rider Wages</span></div>
+          </div>
+          <div class="sec-head"><h3>Live Performance</h3><button class="see-all" onclick="activateTab('dashboard')">Full dashboard</button></div>
+          <div class="metrics-grid">
+            <div class="metric-card" id="mc1" style="--m-color:var(--teal);--m-w:.74;"><div class="metric-tag">Gross Margin</div><div class="metric-val" style="color:var(--teal);" id="mv1">—</div><div class="metric-delta" id="md1">—</div></div>
+            <div class="metric-card" id="mc2" style="--m-color:var(--accent);--m-w:.38;"><div class="metric-tag">Discount Burn</div><div class="metric-val" style="color:var(--accent);" id="mv2">—</div><div class="metric-delta" id="md2">—</div></div>
+            <div class="metric-card" id="mc3" style="--m-color:var(--blue);--m-w:.87;"><div class="metric-tag">Rider Satisfaction</div><div class="metric-val" style="color:var(--blue);" id="mv3">—</div><div class="metric-delta" id="md3">—</div></div>
+            <div class="metric-card" id="mc4" style="--m-color:var(--yellow);--m-w:.88;"><div class="metric-tag">Compliance</div><div class="metric-val" style="color:var(--yellow);" id="mv4">—</div><div class="metric-delta" id="md4">—</div></div>
+          </div>
+          <div class="live-row"><div class="live-dot"></div><span class="live-label">Live Problem Monitor</span></div>
+          <div id="alertsWrap"></div>
+          <div class="categories" id="catsBar"></div>
+          <div class="sec-head"><h3 id="prodHeading">Daily Essentials</h3><button class="see-all" onclick="showAll()">See all</button></div>
+          <div class="product-grid" id="prodGrid"></div>
+
+          <!-- SMART REORDER -->
+          <div class="reorder-card" id="reorderCard" style="display:none;">
+            <div class="reorder-header">
+              <div class="reorder-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>
+              <div class="reorder-title">Smart Reorder — Running low?</div>
+              <div class="reorder-badge">AI Nudge</div>
+            </div>
+            <div id="reorderList"></div>
+          </div>
+
+          <!-- RIDER STORIES -->
+          <div class="rider-stories-wrap">
+            <div class="sec-head"><h3>Meet Your Riders</h3><button class="see-all" onclick="toast('All rider stories coming soon','success')">See all</button></div>
+            <div class="rs-scroll" id="riderStoriesScroll"></div>
+          </div>
+
+          <!-- GREEN SCORE -->
+          <div class="green-score-card" id="greenScoreCard">
+            <div class="gs-header">
+              <div class="gs-title">Your Green Score (CO2 Impact)</div>
+              <div class="gs-score-pill" id="gsScorePill">Loading…</div>
+            </div>
+            <div class="gs-bars" id="gsBars"></div>
+            <div class="gs-total">
+              <div class="gs-total-label">CO₂ saved vs Blinkit Express</div>
+              <div class="gs-total-val" id="gsTotalVal">–</div>
+            </div>
+          </div>
+
+          <div class="sec-head"><h3>Price Breakdown</h3></div>
+          <div class="transp-card">
+            <div class="card-title">Full Transparency — No Hidden Costs</div>
+            <div class="transp-row"><div class="transp-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><div class="transp-key">Product cost (no markup)</div><div class="transp-val">₹248<span class="tv-tag tv-ok">Verified</span></div></div>
+            <div class="transp-row"><div class="transp-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16,8 20,8 23,11 23,16 16,16 16,8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div><div class="transp-key">Delivery (rider keeps ₹42)</div><div class="transp-val">₹29<span class="tv-tag tv-ok">Fair Wage</span></div></div>
+            <div class="transp-row"><div class="transp-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="transp-key">Platform fee</div><div class="transp-val">₹12<span class="tv-tag tv-ok">Disclosed</span></div></div>
+            <div class="transp-row"><div class="transp-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div><div class="transp-key">Discount applied</div><div class="transp-val">₹0<span class="tv-tag tv-ok">No Bait</span></div></div>
+            <div class="transp-row"><div class="transp-icon"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 6,2 18,2 18,9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></div><div class="transp-key">GST included</div><div class="transp-val">₹18<span class="tv-tag tv-ok">Transparent</span></div></div>
+          </div>
+          <div class="rider-card">
+            <div class="card-title">Gig-Worker Dashboard</div>
+            <div class="rider-sub">Real, measurable changes addressing past unrest</div>
+            <div class="rider-stats">
+              <div class="rs"><div class="rs-v">₹42</div><div class="rs-l">Min per delivery</div></div>
+              <div class="rs"><div class="rs-v">87%</div><div class="rs-l">Rider satisfaction</div></div>
+              <div class="rs"><div class="rs-v">0</div><div class="rs-l">Accidents today</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CART TAB -->
+    <div class="tab-content" id="tab-cart"><div class="tab-scrollable" id="cartWrap"></div></div>
+
+    <!-- ORDERS TAB -->
+    <div class="tab-content" id="tab-orders"><div class="tab-scrollable" id="ordersWrap"></div></div>
+
+    <!-- PROFILE TAB -->
+    <div class="tab-content" id="tab-profile"><div class="tab-scrollable" id="profileWrap"></div></div>
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-content" id="tab-dashboard">
+      <div class="tab-scrollable">
+        <div class="eyebrow" style="padding-top:4px;">Problem Resolution</div>
+        <div class="sec-head"><h3>Recovery Tracker</h3></div>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.55;">Live status of all 6 diagnosed issues from the UrbanKart diagnosis deck</p>
+        <div class="dash-grid">
+          <div class="dc"><div class="dc-v g">4/6</div><div class="dc-l">Resolved / improving</div></div>
+          <div class="dc"><div class="dc-v y">2/6</div><div class="dc-l">In remediation</div></div>
+          <div class="dc"><div class="dc-v g">78%</div><div class="dc-l">Recovery score</div></div>
+        </div>
+        <div class="bch-card">
+          <div class="bch-title">Recovery Progress — Monthly</div>
+          <div class="bch-bars">
+            <div class="bch-col"><div class="bch-bar" style="height:28%;background:var(--red);"></div><div class="bch-lbl">Oct</div></div>
+            <div class="bch-col"><div class="bch-bar" style="height:38%;background:var(--accent);"></div><div class="bch-lbl">Nov</div></div>
+            <div class="bch-col"><div class="bch-bar" style="height:51%;background:var(--yellow);"></div><div class="bch-lbl">Dec</div></div>
+            <div class="bch-col"><div class="bch-bar" style="height:64%;background:var(--teal);"></div><div class="bch-lbl">Jan</div></div>
+            <div class="bch-col"><div class="bch-bar" style="height:79%;background:var(--teal);"></div><div class="bch-lbl">Feb</div></div>
+            <div class="bch-col"><div class="bch-bar" style="height:88%;background:var(--teal);"></div><div class="bch-lbl">Mar</div></div>
+          </div>
+        </div>
+        <div class="prob-list">
+          <div class="prob-row"><div class="prob-n">01</div><div class="prob-c"><div class="prob-name">Unsustainable Unit Economics</div><div class="prob-st y">Private labels live · Sub beta Q2</div></div><div class="prob-pct y">68%</div></div>
+          <div class="prob-row"><div class="prob-n">02</div><div class="prob-c"><div class="prob-name">Weak Market Differentiation</div><div class="prob-st y">Repositioned: Reliable & Ethical. NPS +14</div></div><div class="prob-pct y">72%</div></div>
+          <div class="prob-row"><div class="prob-n">03</div><div class="prob-c"><div class="prob-name">High Last-Mile & Rider Risk</div><div class="prob-st g">GPS cap + fair wage + ₹5L insurance</div></div><div class="prob-pct g">95%</div></div>
+          <div class="prob-row"><div class="prob-n">04</div><div class="prob-c"><div class="prob-name">Gig-Worker Unrest</div><div class="prob-st g">Wage policy + grievance portal live</div></div><div class="prob-pct g">91%</div></div>
+          <div class="prob-row"><div class="prob-n">05</div><div class="prob-c"><div class="prob-name">Dark Store Non-Compliance</div><div class="prob-st y">Andheri cleared · Kurla re-audit Feb 10</div></div><div class="prob-pct y">60%</div></div>
+          <div class="prob-row"><div class="prob-n">06</div><div class="prob-c"><div class="prob-name">Regulatory Penalties & Trust</div><div class="prob-st g">DPDPA · FSSAI cleared · No dark patterns</div></div><div class="prob-pct g">88%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav-home" onclick="activateTab('home')">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-btn" id="nav-search" onclick="activateTab('home');focusSearch();">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span class="nav-label">Search</span>
+      </button>
+      <button class="nav-btn" id="nav-cart" onclick="activateTab('cart')">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-label">Cart</span>
+        <div class="cart-badge" id="cartBadge">0</div>
+      </button>
+      <button class="nav-btn" id="nav-orders" onclick="activateTab('orders')">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="nav-label">Orders</span>
+      </button>
+      <button class="nav-btn" id="nav-profile" onclick="activateTab('profile')">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="nav-label">Profile</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<script>
+// 
+//  DATA
+// 
+const PRODUCTS = [
+  //  DAIRY 
+  {id:1,name:'Full Cream Milk',sub:'500ml · Amul verified',price:32,mrp:38,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=400&q=80'},
+  {id:2,name:'Farm Fresh Eggs',sub:'6 pcs · Free-range',price:72,mrp:85,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=400&q=80'},
+  {id:3,name:'Greek Yogurt',sub:'200g · Probiotic',price:55,mrp:65,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=400&q=80'},
+  {id:4,name:'Paneer',sub:'200g · Fresh daily',price:68,mrp:80,cat:'Dairy',brand:false,img:'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=400&q=80'},
+  {id:5,name:'Butter',sub:'100g · Amul salted',price:58,mrp:65,cat:'Dairy',brand:false,img:'https://images.unsplash.com/photo-1589985270826-4b7bb135bc9d?w=400&q=80'},
+  {id:6,name:'Cheddar Cheese',sub:'200g · Mild & creamy',price:149,mrp:175,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1486297678162-eb2a19b0a32d?w=400&q=80'},
+  {id:7,name:'Toned Milk',sub:'1L · Low fat',price:26,mrp:30,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400&q=80'},
+  {id:8,name:'Dahi (Curd)',sub:'400g · Fresh set',price:38,mrp:45,cat:'Dairy',brand:false,img:'https://images.unsplash.com/photo-1505252585461-04db1eb84625?w=400&q=80'},
+  {id:9,name:'Cream',sub:'200ml · Cooking',price:45,mrp:55,cat:'Dairy',brand:true,img:'https://images.unsplash.com/photo-1587483166702-bf9aa66bd791?w=400&q=80'},
+
+  //  VEGETABLES 
+  {id:10,name:'Broccoli',sub:'500g · Local farm',price:44,mrp:52,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?w=400&q=80'},
+  {id:11,name:'Cherry Tomatoes',sub:'250g · Grade A',price:39,mrp:48,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1546094096-0df4bcabd337?w=400&q=80'},
+  {id:12,name:'Spinach',sub:'200g · Organic',price:35,mrp:42,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1576045057995-568f588f82fb?w=400&q=80'},
+  {id:13,name:'Carrots',sub:'500g · Fresh batch',price:28,mrp:34,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1447175008436-054170c2e979?w=400&q=80'},
+  {id:14,name:'Onions',sub:'1kg · Nashik red',price:22,mrp:28,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1587132137056-bfbf0166836e?w=400&q=80'},
+  {id:15,name:'Potatoes',sub:'1kg · Fresh',price:25,mrp:32,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=400&q=80'},
+  {id:16,name:'Bell Peppers',sub:'3 pcs · Mixed colours',price:55,mrp:68,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1563565375-f3fdfdbefa83?w=400&q=80'},
+  {id:17,name:'Garlic',sub:'100g · Desi variety',price:18,mrp:24,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1549071435-95cce38b27dc?w=400&q=80'},
+  {id:18,name:'Ginger',sub:'100g · Fresh',price:15,mrp:20,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1615485500704-8e990f9900f7?w=400&q=80'},
+  {id:19,name:'Cabbage',sub:'500g · Green',price:24,mrp:30,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1620547000970-a20e4a3b9294?w=400&q=80'},
+  {id:20,name:'Cauliflower',sub:'1 pc · Fresh head',price:35,mrp:42,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1568584711271-6c929fb49b60?w=400&q=80'},
+  {id:21,name:'Capsicum',sub:'250g · Green',price:30,mrp:38,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1541199249251-f713e6145474?w=400&q=80'},
+  {id:22,name:'Cucumber',sub:'2 pcs · Fresh',price:18,mrp:24,cat:'Vegetables',brand:false,img:'https://images.unsplash.com/photo-1449300079323-02e209d9d3a6?w=400&q=80'},
+
+  //  FRUITS 
+  {id:23,name:'Bananas',sub:'6 pcs · Cavendish',price:29,mrp:35,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400&q=80'},
+  {id:24,name:'Red Apples',sub:'4 pcs · Shimla',price:89,mrp:105,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=400&q=80'},
+  {id:25,name:'Mango',sub:'2 pcs · Alphonso',price:110,mrp:130,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1605027990121-cbae9e0642df?w=400&q=80'},
+  {id:26,name:'Avocado',sub:'2 pcs · Ripe & ready',price:79,mrp:95,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=400&q=80'},
+  {id:27,name:'Watermelon',sub:'1.5kg · Sweet',price:55,mrp:65,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?w=400&q=80'},
+  {id:28,name:'Grapes',sub:'500g · Green seedless',price:75,mrp:90,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=400&q=80'},
+  {id:29,name:'Pomegranate',sub:'2 pcs · Juicy',price:95,mrp:115,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=400&q=80'},
+  {id:30,name:'Oranges',sub:'4 pcs · Nagpur',price:65,mrp:78,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1547514701-42782101795e?w=400&q=80'},
+  {id:31,name:'Papaya',sub:'1 pc · Ripe',price:45,mrp:55,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1526318472351-c75fcf070305?w=400&q=80'},
+  {id:32,name:'Strawberries',sub:'250g · Fresh punnet',price:99,mrp:120,cat:'Fruits',brand:false,img:'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=400&q=80'},
+
+  //  BAKERY 
+  {id:33,name:'Sourdough Bread',sub:'400g · Stone-milled',price:65,mrp:75,cat:'Bakery',brand:false,img:'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80'},
+  {id:34,name:'Whole Wheat Bread',sub:'400g · High fibre',price:48,mrp:56,cat:'Bakery',brand:true,img:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80'},
+  {id:35,name:'Croissants',sub:'4 pcs · Butter',price:89,mrp:105,cat:'Bakery',brand:false,img:'https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400&q=80'},
+  {id:36,name:'Multigrain Loaf',sub:'400g · Seeds & grains',price:72,mrp:85,cat:'Bakery',brand:true,img:'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?w=400&q=80'},
+  {id:37,name:'Pita Bread',sub:'6 pcs · Soft',price:55,mrp:65,cat:'Bakery',brand:false,img:'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80'},
+  {id:38,name:'Burger Buns',sub:'4 pcs · Brioche style',price:42,mrp:50,cat:'Bakery',brand:false,img:'https://images.unsplash.com/photo-1550507992-eb63ffee0847?w=400&q=80'},
+
+  //  SNACKS 
+  {id:39,name:'Almonds',sub:'200g · Premium grade',price:149,mrp:180,cat:'Snacks',brand:true,img:'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=400&q=80'},
+  {id:40,name:'Mixed Nuts',sub:'150g · No added salt',price:129,mrp:155,cat:'Snacks',brand:true,img:'https://images.unsplash.com/photo-1606923829579-0cb981a83e2e?w=400&q=80'},
+  {id:41,name:'Potato Chips',sub:'150g · Sea salt',price:45,mrp:55,cat:'Snacks',brand:false,img:'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=400&q=80'},
+  {id:42,name:'Dark Chocolate',sub:'70g · 70% cocoa',price:89,mrp:105,cat:'Snacks',brand:true,img:'https://images.unsplash.com/photo-1481391319762-47dff72954d9?w=400&q=80'},
+  {id:43,name:'Cashews',sub:'200g · Whole W240',price:175,mrp:210,cat:'Snacks',brand:true,img:'https://images.unsplash.com/photo-1509815128878-63a1eb7f8f8c?w=400&q=80'},
+  {id:44,name:'Protein Bar',sub:'60g · Chocolate',price:65,mrp:79,cat:'Snacks',brand:true,img:'https://images.unsplash.com/photo-1622543925917-763c34d1a86e?w=400&q=80'},
+  {id:45,name:'Popcorn',sub:'100g · Butter caramel',price:39,mrp:48,cat:'Snacks',brand:false,img:'https://images.unsplash.com/photo-1585647347483-22b66260dfff?w=400&q=80'},
+  {id:46,name:'Nachos & Salsa',sub:'200g + dip',price:79,mrp:95,cat:'Snacks',brand:false,img:'https://images.unsplash.com/photo-1513456852971-30c0b8199d4d?w=400&q=80'},
+
+  //  BEVERAGES 
+  {id:47,name:'Orange Juice',sub:'1L · Cold-pressed',price:95,mrp:115,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=400&q=80'},
+  {id:48,name:'Sparkling Water',sub:'500ml · 6 pack',price:75,mrp:90,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=400&q=80'},
+  {id:49,name:'Green Tea',sub:'25 bags · Organic',price:89,mrp:110,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?w=400&q=80'},
+  {id:50,name:'Cold Brew Coffee',sub:'250ml · Ready to drink',price:79,mrp:95,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=400&q=80'},
+  {id:51,name:'Coconut Water',sub:'330ml · Pure',price:45,mrp:55,cat:'Beverages',brand:false,img:'https://images.unsplash.com/photo-1586339949916-3e9457bef6d3?w=400&q=80'},
+  {id:52,name:'Mango Juice',sub:'1L · Tropicana',price:85,mrp:99,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1613478223719-2ab802602423?w=400&q=80'},
+  {id:53,name:'Mineral Water',sub:'1L · 6 bottles',price:55,mrp:65,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&q=80'},
+  {id:54,name:'Filter Coffee Powder',sub:'200g · South Indian',price:95,mrp:115,cat:'Beverages',brand:true,img:'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400&q=80'},
+
+  //  GROCERIES 
+  {id:55,name:'Groundnut Oil',sub:'500ml · Cold-pressed',price:139,mrp:165,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&q=80'},
+  {id:56,name:'Basmati Rice',sub:'1kg · Premium aged',price:89,mrp:110,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?w=400&q=80'},
+  {id:57,name:'Toor Dal',sub:'500g · Split pigeon pea',price:65,mrp:79,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=400&q=80'},
+  {id:58,name:'Atta (Wheat Flour)',sub:'2kg · Chakki fresh',price:89,mrp:105,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400&q=80'},
+  {id:59,name:'Sugar',sub:'1kg · Refined',price:42,mrp:50,cat:'Groceries',brand:false,img:'https://images.unsplash.com/photo-1581441363689-1f3c3532b7d0?w=400&q=80'},
+  {id:60,name:'Salt',sub:'1kg · Iodised',price:22,mrp:28,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1518110925495-5fe2fda0442c?w=400&q=80'},
+  {id:61,name:'Olive Oil',sub:'250ml · Extra virgin',price:249,mrp:295,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&q=80'},
+  {id:62,name:'Masala Chai Mix',sub:'250g · Ready masala',price:75,mrp:90,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1542640244-7e672d6cef4e?w=400&q=80'},
+  {id:63,name:'Turmeric Powder',sub:'100g · Pure haldi',price:35,mrp:45,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1615485290382-441e4d049cb5?w=400&q=80'},
+  {id:64,name:'Chilli Powder',sub:'100g · Kashmiri',price:38,mrp:48,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=400&q=80'},
+  {id:65,name:'Moong Dal',sub:'500g · Whole green',price:58,mrp:72,cat:'Groceries',brand:false,img:'https://images.unsplash.com/photo-1603833665858-e61d17a86224?w=400&q=80'},
+  {id:66,name:'Soybean Oil',sub:'1L · Refined',price:115,mrp:135,cat:'Groceries',brand:true,img:'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=400&q=80'},
+
+  //  PERSONAL CARE 
+  {id:67,name:'Hand Wash',sub:'250ml · Derma-tested',price:89,mrp:120,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?w=400&q=80'},
+  {id:68,name:'Shampoo',sub:'200ml · Anti-hairfall',price:149,mrp:185,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=400&q=80'},
+  {id:69,name:'Conditioner',sub:'200ml · Nourishing',price:139,mrp:169,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1571875257727-256c39da42af?w=400&q=80'},
+  {id:70,name:'Face Wash',sub:'100ml · Neem & tulsi',price:99,mrp:125,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=400&q=80'},
+  {id:71,name:'Toothpaste',sub:'150g · Whitening',price:65,mrp:79,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=400&q=80'},
+  {id:72,name:'Sunscreen SPF 50',sub:'50g · PA+++',price:199,mrp:249,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400&q=80'},
+  {id:73,name:'Body Lotion',sub:'200ml · Aloe vera',price:125,mrp:155,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400&q=80'},
+  {id:74,name:'Deodorant Roll-On',sub:'50ml · 48hr',price:89,mrp:110,cat:'Care',brand:true,img:'https://images.unsplash.com/photo-1575394348027-cef4eae4f2e3?w=400&q=80'},
+
+  //  HOUSEHOLD 
+  {id:75,name:'Dishwash Liquid',sub:'500ml · Lemon',price:75,mrp:95,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400&q=80'},
+  {id:76,name:'Floor Cleaner',sub:'1L · Phenyl pine',price:89,mrp:110,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1563453392212-326f5e854473?w=400&q=80'},
+  {id:77,name:'Toilet Cleaner',sub:'500ml · Harpic',price:79,mrp:99,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400&q=80'},
+  {id:78,name:'Laundry Detergent',sub:'1kg · Surf Excel',price:149,mrp:185,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?w=400&q=80'},
+  {id:79,name:'Mosquito Coils',sub:'10 pcs · Good Knight',price:35,mrp:45,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80'},
+  {id:80,name:'Candles',sub:'6 pcs · Vanilla',price:89,mrp:110,cat:'Household',brand:false,img:'https://images.unsplash.com/photo-1517263904808-5dc91e3e7044?w=400&q=80'},
+  {id:81,name:'Tissue Paper',sub:'100 pulls · Soft',price:49,mrp:60,cat:'Household',brand:true,img:'https://images.unsplash.com/photo-1585421514738-01798e348b17?w=400&q=80'},
+  {id:82,name:'Garbage Bags',sub:'30 pcs · Black',price:55,mrp:69,cat:'Household',brand:false,img:'https://images.unsplash.com/photo-1563453392212-326f5e854473?w=400&q=80'},
+
+  //  STATIONERY 
+  {id:83,name:'Ballpoint Pen Set',sub:'10 pcs · Blue/Black',price:59,mrp:79,cat:'Stationery',brand:true,img:'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=400&q=80'},
+  {id:84,name:'A4 Notebooks',sub:'3 pcs · 100 pages',price:89,mrp:115,cat:'Stationery',brand:false,img:'https://images.unsplash.com/photo-1531346680769-a1d79b57de5c?w=400&q=80'},
+  {id:85,name:'Sticky Notes',sub:'200 pcs · Neon mix',price:55,mrp:69,cat:'Stationery',brand:true,img:'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=400&q=80'},
+  {id:86,name:'Highlighters',sub:'6 colours · Pastel',price:79,mrp:99,cat:'Stationery',brand:true,img:'https://images.unsplash.com/photo-1589998059171-988d887df646?w=400&q=80'},
+  {id:87,name:'Scissors',sub:'21cm · Stainless',price:65,mrp:85,cat:'Stationery',brand:false,img:'https://images.unsplash.com/photo-1567593810070-7a3d471af022?w=400&q=80'},
+  {id:88,name:'Tape Dispenser',sub:'Transparent + cutter',price:79,mrp:99,cat:'Stationery',brand:false,img:'https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=400&q=80'},
+  {id:89,name:'Stapler + Pins',sub:'Full strip + 1000 pins',price:89,mrp:110,cat:'Stationery',brand:true,img:'https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=400&q=80'},
+  {id:90,name:'Drawing Book',sub:'A4 · 40 sheets',price:45,mrp:58,cat:'Stationery',brand:false,img:'https://images.unsplash.com/photo-1531346680769-a1d79b57de5c?w=400&q=80'},
+  {id:91,name:'Sketch Pens',sub:'24 colours · Washable',price:99,mrp:125,cat:'Stationery',brand:true,img:'https://images.unsplash.com/photo-1589998059171-988d887df646?w=400&q=80'},
+
+  //  BABY & KIDS 
+  {id:92,name:'Baby Diapers',sub:'20 pcs · Size M',price:349,mrp:420,cat:'Baby',brand:true,img:'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=80'},
+  {id:93,name:'Baby Wipes',sub:'72 pcs · Sensitive',price:149,mrp:185,cat:'Baby',brand:true,img:'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=80'},
+  {id:94,name:'Baby Powder',sub:'200g · Johnson\'s',price:129,mrp:155,cat:'Baby',brand:true,img:'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400&q=80'},
+  {id:95,name:'Cerelac Wheat',sub:'300g · Stage 1',price:199,mrp:240,cat:'Baby',brand:true,img:'https://images.unsplash.com/photo-1603569283847-aa295f0d016a?w=400&q=80'},
+
+  //  PET CARE 
+  {id:96,name:'Dog Food',sub:'1kg · Pedigree adult',price:249,mrp:299,cat:'Pets',brand:true,img:'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=400&q=80'},
+  {id:97,name:'Cat Food',sub:'400g · Whiskas',price:189,mrp:225,cat:'Pets',brand:true,img:'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=400&q=80'},
+  {id:98,name:'Pet Shampoo',sub:'200ml · Gentle',price:149,mrp:185,cat:'Pets',brand:true,img:'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=400&q=80'},
+
+  //  FROZEN & READY TO EAT 
+  {id:99,name:'Frozen Peas',sub:'500g · Farm fresh',price:55,mrp:68,cat:'Frozen',brand:false,img:'https://images.unsplash.com/photo-1587735243615-c03f25aaff15?w=400&q=80'},
+  {id:100,name:'Frozen Corn',sub:'500g · Sweet',price:52,mrp:65,cat:'Frozen',brand:false,img:'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=400&q=80'},
+  {id:101,name:'Instant Noodles',sub:'6 pack · Masala',price:65,mrp:79,cat:'Frozen',brand:true,img:'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&q=80'},
+  {id:102,name:'Pasta (Spaghetti)',sub:'500g · Durum wheat',price:79,mrp:95,cat:'Frozen',brand:true,img:'https://images.unsplash.com/photo-1551462147-ff29053bfc14?w=400&q=80'},
+  {id:103,name:'Frozen Samosas',sub:'10 pcs · Vegetable',price:89,mrp:109,cat:'Frozen',brand:false,img:'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400&q=80'},
+  {id:104,name:'Oats',sub:'500g · Rolled',price:75,mrp:92,cat:'Frozen',brand:true,img:'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=400&q=80'},
+];
+const CATS = ['All','Dairy','Vegetables','Fruits','Snacks','Bakery','Care','Groceries','Beverages','Household','Stationery','Baby','Pets','Frozen'];
+const ALERTS_DATA = [
+  {type:'crit',icon:'•',title:'Unsustainable Unit Economics',desc:'Aggressive discounts eroded margins. Private labels launched + subscription beta rolling. Burn −18% MoM.',pill:'Actively Rebuilding',pc:'ap-y'},
+  {type:'warn',icon:'•',title:'Dark Store Non-Compliance',desc:'Andheri passed FSSAI re-audit Jan 5. Kurla temperature violation — remediation underway.',pill:'In Progress',pc:'ap-y'},
+  {type:'good',icon:'•',title:'Rider Safety & Gig-Worker Unrest',desc:'₹42/delivery minimum, ₹5L insurance, 40km/h GPS cap, grievance portal live across Mumbai.',pill:'Resolved',pc:'ap-g'},
+  {type:'good',icon:'•',title:'DPDPA / FSSAI / Trust Erosion',desc:'Dark patterns removed. DPDPA 2023 compliant. Third-party audit confirmed zero manipulative UX.',pill:'Compliant',pc:'ap-g'},
+  {type:'warn',icon:'•',title:'Weak Market Differentiation',desc:'Moved away from 10-min speed wars. Reliable + Ethical + Private Labels. NPS +14 pts.',pill:'Improving',pc:'ap-y'},
+];
+
+// 
+//  STATE
+// 
+let USER = {name:'Aryan Mehta',email:'aryan@email.com',phone:'+91 98765 43210',isGuest:false};
+let loyaltyPoints = 240;
+let PARTNER = {name:'Flash10',eta:'8–12',fee:99};
+let cart = {};
+let orders = [];
+let addresses = [{type:'Home',text:'14B, Pali Hill Road, Bandra West, Mumbai 400050',name:'Aryan Mehta',selected:true}];
+let curCat = 'All';
+let payMethod = 'upi';
+let forOthers = false;
+let addrType = 'Home';
+let countdownTimer = null;
+let appReady = false;
+
+// 
+//  SCREENS
+// 
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  // Show theme toggle only outside auth
+  const toggle=document.getElementById('themeToggle');
+  if(id==='authScreen') toggle.classList.remove('visible');
+  else toggle.classList.add('visible');
+}
+
+function enterApp(){
+  showScreen('appScreen');
+  if(!appReady){ initApp(); appReady=true; }
+}
+
+// 
+//  AUTH
+// 
+function authTab(t){
+  document.querySelectorAll('.seg-tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='signin')||(i===1&&t==='signup')));
+  document.getElementById('p-signin').classList.toggle('active',t==='signin');
+  document.getElementById('p-signup').classList.toggle('active',t==='signup');
+}
+
+function handleSignIn(){
+  const id=document.getElementById('si-id').value.trim();
+  const pw=document.getElementById('si-pw').value.trim();
+  if(!id){toast('Enter your phone or email','error');return;}
+  if(!pw){toast('Enter your password','error');return;}
+  USER.email=id; USER.isGuest=false;
+  showScreen('partnerScreen');
+}
+
+function handleSignUp(){
+  const fn=document.getElementById('su-fn').value.trim();
+  const ph=document.getElementById('su-ph').value.trim();
+  const em=document.getElementById('su-em').value.trim();
+  const pw=document.getElementById('su-pw').value.trim();
+  if(!fn||!ph||!em||!pw){toast('Please fill all required fields','error');return;}
+  if(pw.length<8){toast('Password must be at least 8 characters','error');return;}
+  if(!document.getElementById('su-c1').checked){toast('Please accept Terms & Privacy Policy','error');return;}
+  USER.name=fn; USER.email=em; USER.phone=ph; USER.isGuest=false;
+  showScreen('partnerScreen');
+}
+
+function browseOnly(){
+  USER.isGuest=true; USER.name='Guest'; USER.email=''; USER.phone='';
+  enterApp();
+}
+
+// 
+//  PARTNER
+// 
+function pickPartner(el,name,eta,fee){
+  document.querySelectorAll('.partner-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  PARTNER={name,eta,fee:parseInt(fee)};
+}
+
+// 
+//  APP INIT
+// 
+function initApp(){
+  renderCats();
+  renderProds('All');
+  renderAlerts();
+  animateMetrics();
+  document.getElementById('avatarBtn').textContent=USER.name.charAt(0).toUpperCase();
+  if(addresses.length) updateAddrDisplay();
+  document.getElementById('themeToggle').classList.add('visible');
+  injectUniqueFeatures();
+  renderGreenScore();
+  renderRiderStories();
+  renderSmartReorder();
+  setInterval(()=>{
+    const el=document.getElementById('mv1');
+    if(el&&el.textContent!=='—') el.textContent=['18.2%','18.4%','18.7%','18.5%'][Math.floor(Math.random()*4)];
+  },4200);
+  setInterval(()=>{loyaltyPoints+=2;updateLoyaltyDisplay();},5000);
+}
+
+function injectUniqueFeatures(){
+  const hc=document.getElementById('homeContent');
+  const loyaltyHTML=`
+    <div class="loyalty-banner" onclick="showLoyaltySheet()">
+      <div class="loyalty-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg></div>
+      <div class="loyalty-info">
+        <div class="loyalty-pts" id="loyaltyPts">${loyaltyPoints} UK Points</div>
+        <div class="loyalty-sub">≈ ₹${Math.floor(loyaltyPoints/10)} cashback ready · Tap to redeem</div>
+      </div>
+      <div class="loyalty-badge">Earn & Save</div>
+    </div>`;
+  const aiHTML=`
+    <div class="ai-suggest-wrap">
+      <div class="ai-suggest-title"> Smart Add — AI suggests for you</div>
+      <div class="ai-chips" id="aiChips"></div>
+    </div>`;
+  // Insert after live-ticker
+  const ticker=hc.querySelector('.live-ticker');
+  if(ticker){
+    ticker.insertAdjacentHTML('afterend', loyaltyHTML+aiHTML);
+    renderAISuggestions();
+  }
+}
+
+const AI_MEAL_PLANS=[
+  ['Dal Chawal Combo','Paneer Butter Masala Kit','Aloo Paratha Pack'],
+  ['Breakfast Bowl','Smoothie Fruits','Overnight Oats Kit'],
+  ['Quick Snack Pack','Evening Chai Set','Stress Buster Nuts'],
+  ['Immunity Booster','Vitamin C Pack','Protein Morning'],
+];
+function renderAISuggestions(){
+  const el=document.getElementById('aiChips');
+  if(!el) return;
+  const suggestions=['Dal Chawal Combo','Healthy Breakfast','Evening Snacks','Immunity Pack','Protein Boost','Quick Dinner','Detox Smoothie','Office Lunch'];
+  el.innerHTML=suggestions.map(s=>`<div class="ai-chip" onclick="aiAddSuggestion('${s}')">${s}</div>`).join('');
+}
+
+function aiAddSuggestion(name){
+  const map={
+    'Dal Chawal Combo':[57,56,14],'Healthy Breakfast':[1,2,3],'Evening Snacks':[39,40,41],
+    'Immunity Pack':[25,29,63],'Protein Boost':[2,39,44],'Quick Dinner':[13,56,57],
+    'Detox Smoothie':[23,28,31],'Office Lunch':[34,10,47]
+  };
+  const ids=map[name]||[];
+  if(!ids.length){toast('Coming soon!','success');return;}
+  ids.forEach(id=>{cart[id]=(cart[id]||0)+1;refreshQtyRow(id);});
+  updateBadge();
+  loyaltyPoints+=5; updateLoyaltyDisplay();
+  toast(`${name} added — +5 UK Points earned`,'success');
+}
+
+function updateLoyaltyDisplay(){
+  const el=document.getElementById('loyaltyPts');
+  if(el) el.textContent=`${loyaltyPoints} UK Points`;
+}
+
+function showLoyaltySheet(){
+  openSheet(`<div class="sheet-title"> UrbanKart Rewards</div>
+    <div style="background:linear-gradient(135deg,#7C3AED,#4F46E5);border-radius:16px;padding:20px;text-align:center;margin-bottom:18px;">
+      <div style="font-family:'Fraunces',serif;font-size:48px;font-weight:700;color:#fff;">${loyaltyPoints}</div>
+      <div style="color:rgba(255,255,255,.8);font-size:14px;margin-top:4px;">UK Points · ≈ ₹${Math.floor(loyaltyPoints/10)} value</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px;">How to earn</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.8;"> ₹1 spent = 1 UK Point<br> Each order = +50 bonus pts<br> Refer a friend = +200 pts<br> AI Smart Cart use = +5 pts</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px;">Redeem</div>
+      <div style="font-size:13px;color:var(--text2);">100 pts = ₹10 off · Min 200 pts to redeem</div>
+    </div>
+    <button class="btn btn-primary" onclick="redeemPoints()">Redeem ₹${Math.floor(loyaltyPoints/10)} Now</button>`);
+}
+
+function redeemPoints(){
+  if(loyaltyPoints<200){toast('Need at least 200 pts to redeem','error');return;}
+  const val=Math.floor(loyaltyPoints/10);
+  loyaltyPoints=loyaltyPoints%10;
+  updateLoyaltyDisplay();
+  closeSheet();
+  toast(`₹${val} coupon applied to next order `,'success');
+}
+
+function animateMetrics(){
+  [{id:'mc1',v:'mv1',d:'md1',val:'18.4%',delta:'↑ +3.2% from last month'},
+   {id:'mc2',v:'mv2',d:'md2',val:'₹11.2',delta:'↓ −18% MoM — improving'},
+   {id:'mc3',v:'mv3',d:'md3',val:'87%',delta:'↑ was 54% in Oct 2024'},
+   {id:'mc4',v:'mv4',d:'md4',val:'88%',delta:'2 stores pending audit'}
+  ].forEach((m,i)=>setTimeout(()=>{
+    const ve=document.getElementById(m.v); const de=document.getElementById(m.d); const ce=document.getElementById(m.id);
+    if(ve) ve.textContent=m.val; if(de) de.textContent=m.delta; if(ce) ce.classList.add('animate');
+  },200+i*160));
+}
+
+// 
+//  CATEGORIES + PRODUCTS
+// 
+function renderCats(){
+  document.getElementById('catsBar').innerHTML=CATS.map(c=>`<div class="cat-pill${c==='All'?' active':''}" onclick="filterCat(this,'${c}')">${c}</div>`).join('');
+}
+
+function filterCat(el,cat){
+  document.querySelectorAll('.cat-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active'); curCat=cat;
+  renderProds(cat);
+  document.getElementById('prodHeading').textContent=cat==='All'?'Daily Essentials':cat;
+}
+
+function renderProds(cat){
+  const list=cat==='All'?PRODUCTS.slice(0,10):PRODUCTS.filter(p=>p.cat===cat);
+  document.getElementById('prodGrid').innerHTML=list.map(p=>prodCardHTML(p)).join('');
+}
+
+function showAll(){
+  document.getElementById('prodGrid').innerHTML=PRODUCTS.map(p=>prodCardHTML(p)).join('');
+  document.getElementById('prodHeading').textContent='All Products';
+}
+
+function prodCardHTML(p){
+  const qty=cart[p.id]||0;
+  return `<div class="product-card">
+    <div class="product-img-wrap">
+      <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.parentElement.style.background='var(--bg3)'">
+      ${p.brand?'<div class="product-uk-label">UK Brand</div>':''}
+    </div>
+    <div class="product-body">
+      <div class="product-name">${p.name}</div>
+      <div class="product-sub">${p.sub}</div>
+      <div class="product-footer">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <div class="product-price">₹${p.price}<span class="product-mrp">₹${p.mrp}</span></div>
+          <div style="font-size:9px;color:var(--teal);font-weight:700;cursor:pointer;" onclick="showPriceDNA(${p.id})"> Price DNA</div>
+        </div>
+        <div class="qty-row" id="qr-${p.id}">${qtyHTML(p.id,qty)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function qtyHTML(id,qty){
+  if(qty===0) return `<button class="qty-btn qty-add" onclick="addItem(${id})">+</button>`;
+  return `<button class="qty-btn qty-sub" onclick="removeItem(${id})">−</button><span class="qty-num">${qty}</span><button class="qty-btn qty-add" onclick="addItem(${id})">+</button>`;
+}
+
+function refreshQtyRow(id){
+  document.querySelectorAll(`[id="qr-${id}"]`).forEach(el=>el.innerHTML=qtyHTML(id,cart[id]||0));
+  // also refresh search result row if visible
+  const sri=document.getElementById(`sri-qr-${id}`);
+  if(sri) sri.innerHTML=qtyHTML(id,cart[id]||0);
+}
+
+function addItem(id){
+  cart[id]=(cart[id]||0)+1;
+  refreshQtyRow(id); updateBadge();
+}
+
+function removeItem(id){
+  cart[id]=Math.max(0,(cart[id]||0)-1);
+  if(cart[id]===0) delete cart[id];
+  refreshQtyRow(id); updateBadge();
+}
+
+function updateBadge(){
+  const total=Object.values(cart).reduce((a,b)=>a+b,0);
+  const badge=document.getElementById('cartBadge');
+  badge.textContent=total;
+  badge.classList.toggle('show',total>0);
+}
+
+function cartTotal(){
+  return Object.entries(cart).reduce((sum,[id,qty])=>{
+    const p=PRODUCTS.find(x=>x.id==id); return sum+(p?p.price*qty:0);
+  },0);
+}
+
+// 
+//  SEARCH
+// 
+function handleSearch(val){
+  const v=val.trim().toLowerCase();
+  const sp=document.getElementById('searchPanel');
+  const hc=document.getElementById('homeContent');
+  const sc=document.getElementById('searchClear');
+  if(!v){ sp.style.display='none'; hc.style.display='block'; sc.style.display='none'; return; }
+  sc.style.display='flex';
+  hc.style.display='none'; sp.style.display='block';
+  const matches=PRODUCTS.filter(p=>p.name.toLowerCase().includes(v)||p.sub.toLowerCase().includes(v)||p.cat.toLowerCase().includes(v));
+  document.getElementById('searchHeading').textContent=matches.length>0?`"${val}" — ${matches.length} found`:`No results for "${val}"`;
+  const list=document.getElementById('searchList');
+  if(!matches.length){list.innerHTML=`<div class="no-results">No products found for "<strong>${val}</strong>".<br><span style="font-size:12px;color:var(--text3);">Try: milk, eggs, rice, apple, spinach…</span></div>`;return;}
+  list.innerHTML=matches.map(p=>{
+    const qty=cart[p.id]||0;
+    return `<div class="sri">
+      <img src="${p.img}" alt="${p.name}" loading="lazy">
+      <div class="sri-info"><div class="sri-name">${p.name}</div><div class="sri-sub">${p.sub} · ${p.cat}</div></div>
+      <div class="sri-right">
+        <div class="sri-price">₹${p.price}</div>
+        <div class="qty-row" id="sri-qr-${p.id}">${qtyHTML(p.id,qty)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function clearSearch(){
+  document.getElementById('searchInput').value='';
+  handleSearch('');
+}
+
+function focusSearch(){
+  setTimeout(()=>document.getElementById('searchInput')?.focus(),100);
+}
+
+// 
+//  ALERTS
+// 
+function renderAlerts(){
+  document.getElementById('alertsWrap').innerHTML=ALERTS_DATA.map(a=>`
+    <div class="alert-card ${a.type}">
+      <span style="font-size:12px;font-weight:800;flex-shrink:0;margin-top:1px;width:18px;text-align:center;">${a.icon}</span>
+      <div><div class="alert-title">${a.title}</div><div class="alert-desc">${a.desc}</div><span class="alert-pill ${a.pc}">${a.pill}</span></div>
+    </div>`).join('');
+}
+
+// 
+//  TABS
+// 
+function activateTab(tab){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab)?.classList.add('active');
+  document.getElementById('nav-'+tab)?.classList.add('active');
+  if(tab==='cart') renderCart();
+  if(tab==='orders') renderOrders();
+  if(tab==='profile') renderProfile();
+}
+
+// 
+//  CART
+// 
+function renderCart(){
+  const items=Object.entries(cart).filter(([,q])=>q>0);
+  const el=document.getElementById('cartWrap');
+  if(!items.length){
+    el.innerHTML=`<div class="cart-empty">
+      <div style="font-size:48px;opacity:.3;margin-bottom:16px;"></div>
+      <h3>Your cart is empty</h3>
+      <p>Add items from the home screen to get started.</p>
+      <br><button class="btn btn-primary" style="max-width:200px;margin:0 auto;" onclick="activateTab('home')">Browse Products</button>
+    </div>`;
+    return;
+  }
+  const sub=cartTotal();
+  const total=sub+PARTNER.fee+12;
+  el.innerHTML=`
+    ${items.map(([id,qty])=>{
+      const p=PRODUCTS.find(x=>x.id==id); if(!p) return '';
+      return `<div class="cart-item">
+        <img class="cart-item-img" src="${p.img}" alt="${p.name}">
+        <div class="cart-item-info"><div class="cart-item-name">${p.name}</div><div class="cart-item-sub">${p.sub}</div></div>
+        <div class="cart-item-right">
+          <div class="cart-item-price">₹${p.price*qty}</div>
+          <div class="cart-qty-row">
+            <button class="qty-btn qty-sub" onclick="cartAdj(${id},-1)">−</button>
+            <span class="qty-num">${qty}</span>
+            <button class="qty-btn qty-add" onclick="cartAdj(${id},1)">+</button>
+            <button class="del-btn" onclick="delFromCart(${id})" title="Remove">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a1,1,0,0,1,1-1h4a1,1,0,0,1,1,1v2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="cart-summary">
+      <div class="cart-summary-title">Order Summary</div>
+      <div class="summary-row"><span>Subtotal (${items.length} item${items.length>1?'s':''})</span><span>₹${sub}</span></div>
+      <div class="summary-row"><span>Delivery (${PARTNER.name})</span><span>₹${PARTNER.fee}</span></div>
+      <div class="summary-row"><span>Platform fee</span><span>₹12</span></div>
+      <div class="summary-row total"><span>Total</span><span>₹${total}</span></div>
+    </div>
+    <button class="btn btn-primary" style="margin-bottom:12px;" onclick="startCheckout()">Proceed to Checkout — ₹${total}</button>`;
+}
+
+function cartAdj(id,d){
+  cart[id]=Math.max(0,(cart[id]||0)+d);
+  if(cart[id]===0) delete cart[id];
+  refreshQtyRow(id); updateBadge(); renderCart();
+}
+
+function delFromCart(id){
+  delete cart[id];
+  refreshQtyRow(id); updateBadge(); renderCart();
+  toast('Item removed','success');
+}
+
+// 
+//  CHECKOUT FLOW
+// 
+function openSheet(html){
+  document.getElementById('sheetContent').innerHTML=html;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function closeSheet(){document.getElementById('overlay').classList.add('hidden');}
+
+function startCheckout(){
+  if(USER.isGuest){toast('Please sign in to checkout','error');setTimeout(()=>showScreen('authScreen'),900);return;}
+  showAddressStep();
+}
+
+function showAddressStep(){
+  openSheet(`<div class="sheet-title">Delivery Address</div>
+    ${addresses.map((a,i)=>`<div class="address-card${a.selected?' selected':''}" onclick="selectAddr(${i})">
+      <div class="addr-type-lbl">${a.type}</div><div class="addr-text">${a.text}</div><div class="addr-name">${a.name}</div>
+    </div>`).join('')}
+    <button class="add-addr-btn" onclick="showAddAddrStep()">+ Add New Address / Send to Someone Else</button>
+    <button class="btn btn-primary" onclick="showPaymentStep()">Continue to Payment</button>`);
+}
+
+function selectAddr(i){
+  addresses.forEach((a,j)=>a.selected=j===i);
+  updateAddrDisplay();
+  document.querySelectorAll('.address-card').forEach((c,j)=>c.classList.toggle('selected',j===i));
+}
+
+function updateAddrDisplay(){
+  const a=addresses.find(x=>x.selected)||addresses[0];
+  if(a) document.getElementById('deliveryAddrDisplay').textContent=a.text.split(',').slice(0,2).join(',')+', Mumbai';
+}
+
+function showAddAddrStep(){
+  forOthers=false;
+  openSheet(`<div class="sheet-title">New Address</div>
+    <div class="addr-type-row">
+      <button class="atype-btn active" onclick="setAType(this,'Home')">Home</button>
+      <button class="atype-btn" onclick="setAType(this,'Work')">Work</button>
+      <button class="atype-btn" onclick="setAType(this,'Other')">Other</button>
+    </div>
+    <div class="addr-form">
+      <input class="field-input" id="af-flat" placeholder="Flat / Building name">
+      <input class="field-input" id="af-street" placeholder="Street / Area">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <input class="field-input" id="af-city" placeholder="City" value="Mumbai">
+        <input class="field-input" id="af-pin" placeholder="Pincode">
+      </div>
+      <div class="for-others-row" onclick="toggleForOthers()">
+        <div class="tog-text"><div class="tog-label">Send to someone else</div><div class="tog-sub">Add recipient details</div></div>
+        <div class="tog-sw" id="togSw"><div class="tog-knob"></div></div>
+      </div>
+      <div class="others-fields" id="othersFields" style="display:none;">
+        <input class="field-input" id="af-oname" placeholder="Recipient name">
+        <input class="field-input" id="af-ophone" placeholder="Recipient phone">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="saveNewAddr()">Save Address</button>`);
+}
+
+function setAType(btn,t){
+  document.querySelectorAll('.atype-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); addrType=t;
+}
+
+function toggleForOthers(){
+  forOthers=!forOthers;
+  document.getElementById('togSw').classList.toggle('on',forOthers);
+  document.getElementById('othersFields').style.display=forOthers?'flex':'none';
+}
+
+function saveNewAddr(){
+  const flat=document.getElementById('af-flat')?.value.trim();
+  const street=document.getElementById('af-street')?.value.trim();
+  const city=document.getElementById('af-city')?.value.trim();
+  const pin=document.getElementById('af-pin')?.value.trim();
+  if(!flat||!street||!pin){toast('Please fill address fields','error');return;}
+  let name=USER.name;
+  if(forOthers){const on=document.getElementById('af-oname')?.value.trim();if(on)name=on;}
+  addresses.forEach(a=>a.selected=false);
+  addresses.push({type:addrType,text:`${flat}, ${street}, ${city} ${pin}`,name,selected:true});
+  updateAddrDisplay();
+  toast('Address saved','success');
+  showPaymentStep();
+}
+
+function showPaymentStep(){
+  const total=cartTotal()+PARTNER.fee+12;
+  openSheet(`<div class="sheet-title">Payment — ₹${total}</div>
+    <div class="pay-section-title">Online Payment</div>
+    <div class="pay-opts">
+      ${[
+        {val:'upi',icon:'•',bg:'rgba(108,58,199,.1)',name:'UPI / QR Code',desc:'Pay via any UPI app instantly'},
+        {val:'gpay',icon:'•',bg:'rgba(52,168,83,.1)',name:'Google Pay',desc:'Fast & secure via GPay'},
+        {val:'phonepe',icon:'•',bg:'rgba(95,37,159,.1)',name:'PhonePe',desc:"India's #1 UPI app"},
+        {val:'paytm',icon:'•',bg:'rgba(0,186,242,.1)',name:'Paytm',desc:'Paytm UPI / Wallet'},
+        {val:'card',icon:'•',bg:'rgba(255,92,53,.08)',name:'Credit / Debit Card',desc:'Visa, Mastercard, RuPay'},
+        {val:'netbank',icon:'•',bg:'rgba(0,191,165,.08)',name:'Net Banking',desc:'HDFC, SBI, ICICI & more'},
+      ].map(o=>`<label class="pay-opt${payMethod===o.val?' selected':''}" onclick="setPayMethod('${o.val}',this)">
+        <input type="radio" name="pay" value="${o.val}" ${payMethod===o.val?'checked':''}>
+        <div class="po-icon" style="background:${o.bg};">${o.icon}</div>
+        <div><div class="po-name">${o.name}</div><div class="po-desc">${o.desc}</div></div>
+      </label>`).join('')}
+    </div>
+    <div class="pay-divider">or pay offline</div>
+    <div class="pay-opts">
+      <label class="pay-opt${payMethod==='cod'?' selected':''}" onclick="setPayMethod('cod',this)">
+        <input type="radio" name="pay" value="cod" ${payMethod==='cod'?'checked':''}>
+        <div class="po-icon" style="background:rgba(255,213,79,.1);"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></div>
+        <div><div class="po-name">Cash on Delivery</div><div class="po-desc">Pay when your order arrives</div></div>
+      </label>
+    </div>
+    <button class="btn btn-primary" onclick="placeOrder(${total})">Place Order — ₹${total}</button>`);
+}
+
+function setPayMethod(val,el){
+  payMethod=val;
+  document.querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// 
+//  ORDER PLACEMENT + TIMER
+// 
+function placeOrder(total){
+  const orderId='UK'+Date.now().toString().slice(-6);
+  const items=Object.entries(cart).map(([id,qty])=>{const p=PRODUCTS.find(x=>x.id==id);return{id:+id,qty,name:p.name,price:p.price,img:p.img};});
+  orders.unshift({id:orderId,items,total,payment:payMethod,status:'Processing',date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),etaMin:parseInt(PARTNER.eta.split('–')[1])||40});
+  // Award loyalty points
+  const pts = Math.floor(total) + 50;
+  loyaltyPoints += pts;
+  updateLoyaltyDisplay();
+  cart={}; updateBadge();
+  renderProds(curCat);
+  closeSheet();
+  activateTab('orders');
+  toast(` Order placed! +${pts} UK Points earned`,'success');
+  setTimeout(()=>renderOrderTracking(orders[0]),150);
+}
+
+function renderOrderTracking(order){
+  if(!order) return;
+  const el=document.getElementById('ordersWrap');
+  const etaSecs=order.etaMin*60;
+
+  el.innerHTML=`<div class="order-placed-view">
+    <div class="order-tracking-card">
+      <div class="tracking-header">
+        <div class="tracking-order-id">Order #${order.id}</div>
+        <div class="tracking-title">Order Placed Successfully</div>
+        <div class="tracking-eta">Estimated delivery: ${PARTNER.eta} mins · ${order.payment.toUpperCase()}</div>
+      </div>
+      <div class="tracking-body">
+        <div class="track-steps">
+          <div class="track-step">
+            <div class="step-left"><div class="step-dot done"></div><div class="step-line done"></div></div>
+            <div class="step-right"><div class="step-label">Order Confirmed</div><div class="step-time">Just now</div></div>
+          </div>
+          <div class="track-step">
+            <div class="step-left"><div class="step-dot active"></div><div class="step-line pending"></div></div>
+            <div class="step-right"><div class="step-label">Preparing your order</div><div class="step-time">~5 mins</div></div>
+          </div>
+          <div class="track-step">
+            <div class="step-left"><div class="step-dot pending"></div><div class="step-line pending"></div></div>
+            <div class="step-right"><div class="step-label pending">Out for delivery</div><div class="step-time">~${Math.floor(order.etaMin*0.6)} mins</div></div>
+          </div>
+          <div class="track-step">
+            <div class="step-left"><div class="step-dot pending"></div></div>
+            <div class="step-right"><div class="step-label pending">Delivered</div><div class="step-time">${PARTNER.eta} mins</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="countdown-wrap">
+      <div class="countdown-label">Arriving in</div>
+      <div class="countdown-display">
+        <div class="countdown-block"><div class="countdown-num" id="cd-min">--</div><div class="countdown-unit">Min</div></div>
+        <div class="countdown-sep">:</div>
+        <div class="countdown-block"><div class="countdown-num" id="cd-sec">--</div><div class="countdown-unit">Sec</div></div>
+      </div>
+      <div class="countdown-status" id="cd-status">Your order is being prepared with care</div>
+    </div>
+
+    <div class="rider-map-card">
+      <div class="rider-map-header">
+        <div class="rider-map-title"> Live Rider Location</div>
+        <div class="rider-live-pill"><div class="rider-live-dot"></div>TRACKING</div>
+      </div>
+      <div class="map-canvas">
+        <div class="map-grid"></div>
+        <div class="map-road-h" style="top:40%;"></div>
+        <div class="map-road-h" style="top:70%;"></div>
+        <div class="map-road-v" style="left:35%;"></div>
+        <div class="map-road-v" style="left:65%;"></div>
+        <div class="map-rider"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="4" r="2"/><path d="M12 6c-1.1 0-2 .9-2 2v4l-3 3 1.4 1.4L11 14v4h2v-4l2.6 2.4L17 15l-3-3V8c0-1.1-.9-2-2-2z"/></svg></div>
+        <div class="map-dest"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg></div>
+        <div class="map-dest-label">You</div>
+      </div>
+      <div class="rider-info-row">
+        <div class="ri-block"><div class="ri-val" id="riderName">Rahul K.</div><div class="ri-lbl">Your Rider</div></div>
+        <div class="ri-block"><div class="ri-val"> 4.9</div><div class="ri-lbl">Rating</div></div>
+        <div class="ri-block"><div class="ri-val">38 km/h</div><div class="ri-lbl">Speed</div></div>
+      </div>
+    </div>
+
+    ${order.items.length?`<div style="margin-bottom:10px;"><div style="font-family:'Fraunces',serif;font-size:15px;font-weight:700;margin-bottom:10px;">Items in this order</div>
+    ${order.items.map(i=>`<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--border);">
+      <img src="${i.img}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;">
+      <div style="flex:1;font-size:13px;font-weight:500;">${i.name}</div>
+      <div style="font-size:12px;color:var(--text2);">×${i.qty} &nbsp; ₹${i.price*i.qty}</div>
+    </div>`).join('')}</div>`:''}
+
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="showOrderHistory()">All Orders</button>
+      <button class="btn btn-primary" style="flex:1;" onclick="activateTab('home')">Continue Shopping</button>
+    </div>
+  </div>`;
+
+  // Start countdown
+  if(countdownTimer) clearInterval(countdownTimer);
+  let remaining=etaSecs;
+  function tick(){
+    remaining--;
+    if(remaining<=0){
+      clearInterval(countdownTimer);
+      document.getElementById('cd-min').textContent='00';
+      document.getElementById('cd-sec').textContent='00';
+      if(document.getElementById('cd-status')) document.getElementById('cd-status').textContent='Your order has been delivered!';
+      orders[0].status='Delivered';
+      return;
+    }
+    const m=Math.floor(remaining/60);
+    const s=remaining%60;
+    const mEl=document.getElementById('cd-min'); const sEl=document.getElementById('cd-sec');
+    if(mEl) mEl.textContent=String(m).padStart(2,'0');
+    if(sEl) sEl.textContent=String(s).padStart(2,'0');
+    const stEl=document.getElementById('cd-status');
+    if(stEl){
+      if(remaining>etaSecs*0.7) stEl.textContent='Your order is being carefully prepared';
+      else if(remaining>etaSecs*0.4) stEl.textContent='Your order is out for delivery!';
+      else if(remaining>60) stEl.textContent='Almost there — your rider is nearby!';
+      else stEl.textContent='Your delivery is right around the corner!';
+    }
+  }
+  tick();
+  countdownTimer=setInterval(tick,1000);
+}
+
+function showOrderHistory(){
+  const el=document.getElementById('ordersWrap');
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+  if(!orders.length){el.innerHTML=`<div class="cart-empty"><div style="font-size:48px;opacity:.3;margin-bottom:16px;"></div><h3>No orders yet</h3><p>Your order history will appear here.</p><br><button class="btn btn-primary" style="max-width:200px;margin:0 auto;" onclick="activateTab('home')">Shop Now</button></div>`;return;}
+  el.innerHTML=`<div class="sec-head" style="padding-top:4px;"><h3>Order History</h3></div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:14px;">${orders.length} order${orders.length>1?'s':''}</p>
+    ${orders.map(o=>`<div class="order-hist-card">
+      <div class="oh-header"><div class="oh-id">#${o.id}</div><div class="oh-status ${o.status==='Delivered'?'s-delivered':'s-processing'}">${o.status}</div></div>
+      <div class="oh-items">${o.items.map(i=>i.name).slice(0,3).join(', ')}${o.items.length>3?', …':''}</div>
+      <div class="oh-meta"><span>₹${o.total}</span><span>${o.payment.toUpperCase()}</span><span>${o.date}</span></div>
+    </div>`).join('')}
+    <button class="btn btn-outline" onclick="activateTab('home')">Continue Shopping</button>`;
+}
+
+function renderOrders(){
+  if(orders.length&&orders[0].status==='Processing') renderOrderTracking(orders[0]);
+  else showOrderHistory();
+}
+
+// 
+//  PROFILE
+// 
+function renderProfile(){
+  document.getElementById('profileWrap').innerHTML=`
+    <div class="profile-header">
+      <button class="profile-edit-btn" onclick="openEditProfile()"> Edit Profile</button>
+      <div class="profile-avatar">${USER.name.charAt(0).toUpperCase()}</div>
+      <div class="profile-name">${USER.isGuest?'Guest User':USER.name}</div>
+      <div class="profile-email">${USER.email||'Not signed in'}</div>
+      ${USER.phone?`<div class="profile-phone">${USER.phone}</div>`:''}
+      <div style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#7C3AED,#4F46E5);border-radius:100px;padding:6px 14px;margin-top:10px;cursor:pointer;" onclick="showLoyaltySheet()">
+        
+        <span style="font-size:13px;font-weight:700;color:#fff;">${loyaltyPoints} UK Points</span>
+      </div>
+    </div>
+    <div class="profile-section">
+      <div class="profile-item" onclick="openAddressChange()">
+        <div class="pi-icon" style="background:rgba(255,92,53,.1);color:var(--accent);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+        <div class="pi-info"><div class="pi-label">Saved Addresses</div><div class="pi-sub">${addresses.length} address${addresses.length>1?'es':''}</div></div>
+        <span class="pi-arrow">›</span>
+      </div>
+      <div class="profile-item" onclick="activateTab('orders')">
+        <div class="pi-icon" style="background:rgba(79,195,247,.1);color:var(--blue);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27,6.96 12,12.01 20.73,6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
+        <div class="pi-info"><div class="pi-label">My Orders</div><div class="pi-sub">${orders.length} order${orders.length!==1?'s':''}</div></div>
+        <span class="pi-arrow">›</span>
+      </div>
+      <div class="profile-item" onclick="toast('Payment methods coming soon','success')">
+        <div class="pi-icon" style="background:rgba(0,191,165,.1);color:var(--teal);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+        <div class="pi-info"><div class="pi-label">Payment Methods</div><div class="pi-sub">UPI, Cards, Net Banking</div></div>
+        <span class="pi-arrow">›</span>
+      </div>
+      <div class="profile-item" onclick="showLoyaltySheet()">
+        <div class="pi-icon" style="background:rgba(124,58,237,.1);color:#7C3AED;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg></div>
+        <div class="pi-info"><div class="pi-label">UK Rewards</div><div class="pi-sub">${loyaltyPoints} points · ₹${Math.floor(loyaltyPoints/10)} redeemable</div></div>
+        <span class="pi-arrow">›</span>
+      </div>
+      <div class="profile-item" onclick="activateTab('dashboard')">
+        <div class="pi-icon" style="background:rgba(255,92,53,.1);color:var(--accent);"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+        <div class="pi-info"><div class="pi-label">UrbanKart Dashboard</div><div class="pi-sub">Problem resolution tracker</div></div>
+        <span class="pi-arrow">›</span>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="handleLogout()">Sign Out</button>`;
+}
+
+function openEditProfile(){
+  openSheet(`<div class="sheet-title"> Edit Profile</div>
+    <div style="text-align:center;margin-bottom:18px;">
+      <div style="width:72px;height:72px;background:linear-gradient(135deg,var(--accent),#B83000);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-size:28px;font-weight:700;color:#fff;margin:0 auto 8px;">${USER.name.charAt(0).toUpperCase()}</div>
+      <div style="font-size:12px;color:var(--accent);font-weight:600;cursor:pointer;" onclick="toast('Photo upload coming soon','success')">Change Photo</div>
+    </div>
+    <div class="edit-profile-form">
+      <div class="field"><div class="field-label">Full Name</div><input class="field-input" id="ep-name" value="${USER.name}" placeholder="Your full name"></div>
+      <div class="field"><div class="field-label">Email</div><input class="field-input" id="ep-email" type="email" value="${USER.email}" placeholder="your@email.com"></div>
+      <div class="field"><div class="field-label">Phone</div><input class="field-input" id="ep-phone" type="tel" value="${USER.phone}" placeholder="+91 98765 43210"></div>
+      <div class="field"><div class="field-label">Gender</div>
+        <select class="field-input" id="ep-gender" style="cursor:pointer;">
+          <option value="">Prefer not to say</option>
+          <option value="M">Male</option>
+          <option value="F">Female</option>
+          <option value="O">Other</option>
+        </select>
+      </div>
+      <div class="field"><div class="field-label">Date of Birth</div><input class="field-input" id="ep-dob" type="date" value="${USER.dob||''}"></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>`);
+}
+
+function saveProfile(){
+  const n=document.getElementById('ep-name')?.value.trim();
+  const e=document.getElementById('ep-email')?.value.trim();
+  const p=document.getElementById('ep-phone')?.value.trim();
+  const d=document.getElementById('ep-dob')?.value;
+  if(!n){toast('Name cannot be empty','error');return;}
+  USER.name=n; USER.email=e; USER.phone=p; USER.dob=d;
+  document.getElementById('avatarBtn').textContent=n.charAt(0).toUpperCase();
+  closeSheet();
+  renderProfile();
+  toast('Profile updated ','success');
+}
+
+function openAddressChange(){
+  showAddressStep();
+}
+
+function handleLogout(){
+  if(!confirm('Sign out of UrbanKart?')) return;
+  cart={}; orders=[]; addresses=[{type:'Home',text:'14B, Pali Hill Road, Bandra West, Mumbai 400050',name:'Aryan Mehta',selected:true}];
+  updateBadge(); appReady=false;
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null;}
+  showScreen('authScreen');
+  toast('Signed out successfully','success');
+}
+
+// 
+//  THEME
+// 
+function toggleTheme(){
+  const dark=document.documentElement.getAttribute('data-theme')==='dark';
+  document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+  document.getElementById('themeLabel').textContent=dark?'LIGHT':'DARK';
+  document.getElementById('themeIcon').innerHTML=dark?`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`:`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+}
+
+// 
+//  TOAST
+// 
+function toast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast show ${type}`;
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className='toast',2600);
+}
+
+// 
+//  PRICE DNA
+// 
+function showPriceDNA(id){
+  const p=PRODUCTS.find(x=>x.id===id); if(!p) return;
+  const farm=Math.round(p.price*0.52);
+  const pack=Math.round(p.price*0.11);
+  const rider=Math.round(p.price*0.17);
+  const plat=Math.round(p.price*0.12);
+  const gst=p.price-farm-pack-rider-plat;
+  // Competitor prices (realistic Mumbai estimates)
+  const blinkit=Math.round(p.price*1.18);
+  const zepto=Math.round(p.price*1.14);
+  const bigbasket=Math.round(p.price*1.09);
+  const swiggy=Math.round(p.price*1.22);
+  const maxP=swiggy;
+  openSheet(`<div class="sheet-title"> Price DNA — ${p.name}</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">Every rupee of ₹${p.price} broken down:</div>
+    <div class="dna-sheet-bar">
+      <div class="dna-seg" style="flex:${farm};background:#4CAF50;">${farm>18?'Farm':''}</div>
+      <div class="dna-seg" style="flex:${pack};background:#4FC3F7;">${pack>10?'Pack':''}</div>
+      <div class="dna-seg" style="flex:${rider};background:#FF5C35;">${rider>12?'Rider':''}</div>
+      <div class="dna-seg" style="flex:${plat};background:#FFD54F;">${plat>10?'UK':''}</div>
+      <div class="dna-seg" style="flex:${gst};background:#9C27B0;">${gst>8?'GST':''}</div>
+    </div>
+    <div class="dna-legend">
+      <div class="dna-item"><div class="dna-dot" style="background:#4CAF50;"></div>Farm cost ₹${farm}</div>
+      <div class="dna-item"><div class="dna-dot" style="background:#4FC3F7;"></div>Packaging ₹${pack}</div>
+      <div class="dna-item"><div class="dna-dot" style="background:#FF5C35;"></div>Rider wage ₹${rider}</div>
+      <div class="dna-item"><div class="dna-dot" style="background:#FFD54F;"></div>Platform ₹${plat}</div>
+      <div class="dna-item"><div class="dna-dot" style="background:#9C27B0;"></div>GST ₹${gst}</div>
+    </div>
+    <div class="dna-compare-title">vs Competitors</div>
+    ${[
+      {name:'UrbanKart',price:p.price,color:'var(--teal)',save:null},
+      {name:'BigBasket',price:bigbasket,color:'#E8522A',save:bigbasket-p.price},
+      {name:'Zepto',price:zepto,color:'#9C27B0',save:zepto-p.price},
+      {name:'Blinkit',price:blinkit,color:'#FFD700',save:blinkit-p.price},
+      {name:'Swiggy Instamart',price:swiggy,color:'#FC8019',save:swiggy-p.price},
+    ].map(c=>`<div class="compare-row">
+      <div class="compare-platform" style="color:${c.color}">${c.name}</div>
+      <div class="compare-bar-wrap"><div class="compare-bar" style="width:${Math.round(c.price/maxP*100)}%;background:${c.color};"></div></div>
+      <div class="compare-price" style="color:${c.color}">₹${c.price}</div>
+      ${c.save?`<div class="compare-save">You save ₹${c.save}</div>`:'<div style="font-size:10px;font-weight:800;color:var(--teal);padding:1px 6px;background:rgba(0,191,165,.12);border-radius:100px;">Cheapest</div>'}
+    </div>`).join('')}
+    <div style="background:rgba(0,191,165,.07);border:1px solid rgba(0,191,165,.2);border-radius:12px;padding:12px;margin-top:14px;font-size:12px;color:var(--teal);line-height:1.6;">
+       No hidden charges &nbsp;·&nbsp;  Rider gets ₹${rider} of this &nbsp;·&nbsp;  No fake markup
+    </div>`);
+}
+
+// 
+//  GREEN SCORE
+// 
+function renderGreenScore(){
+  const partner=PARTNER.name;
+  const co2Map={'Flash10':480,'UK Standard':210,'Express':380,'EcoRide':85,'SafeRide Pro':260};
+  const blinkitCO2=520;
+  const myCO2=co2Map[partner]||210;
+  const saved=Math.max(0,blinkitCO2-myCO2);
+  const score=Math.round(100-(myCO2/blinkitCO2*100));
+  document.getElementById('gsScorePill').textContent=`Score: ${score}/100`;
+  document.getElementById('gsTotalVal').textContent=`${saved}g CO₂`;
+  const bars=[
+    {label:'Packaging',fill:partner==='EcoRide'?22:45,color:'#4CAF50'},
+    {label:'Transport',fill:Math.round(myCO2/blinkitCO2*75),color:'#4FC3F7'},
+    {label:'Dark Store',fill:partner==='EcoRide'?18:35,color:'#FFD54F'},
+  ];
+  document.getElementById('gsBars').innerHTML=bars.map(b=>`
+    <div class="gs-row">
+      <div class="gs-label">${b.label}</div>
+      <div class="gs-track"><div class="gs-fill" style="width:0%;background:${b.color};" data-w="${b.fill}%"></div></div>
+      <div class="gs-val" style="color:${b.color}">${b.fill}%</div>
+    </div>`).join('');
+  setTimeout(()=>{
+    document.querySelectorAll('.gs-fill').forEach(el=>el.style.width=el.dataset.w);
+  },200);
+}
+
+// 
+//  RIDER STORIES
+// 
+const RIDERS=[
+  {name:'Rahul Kumar',since:'2 yrs on UK',deliveries:4820,rating:4.9,earn:'₹680/day',img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80'},
+  {name:'Priya Sharma',since:'1.5 yrs on UK',deliveries:3210,rating:4.8,earn:'₹590/day',img:'https://images.unsplash.com/photo-1494790108755-2616b612b5bb?w=200&q=80'},
+  {name:'Aakash Singh',since:'3 yrs on UK',deliveries:8140,rating:5.0,earn:'₹820/day',img:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80'},
+  {name:'Sunita Devi',since:'8 months on UK',deliveries:1940,rating:4.7,earn:'₹510/day',img:'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&q=80'},
+];
+function renderRiderStories(){
+  const el=document.getElementById('riderStoriesScroll'); if(!el) return;
+  el.innerHTML=RIDERS.map((r,i)=>`
+    <div class="rider-story-card" onclick="showRiderStory(${i})">
+      <img class="rsc-avatar" src="${r.img}" alt="${r.name}" onerror="this.style.background='var(--bg3)'">
+      <div class="rsc-name">${r.name}</div>
+      <div class="rsc-since">${r.since}</div>
+      <div class="rsc-stat-row">
+        <div class="rsc-stat"><div class="rsc-sv">${r.earn}</div><div class="rsc-sl">Daily</div></div>
+        <div class="rsc-stat"><div class="rsc-sv">${r.rating}</div><div class="rsc-sl">Rating</div></div>
+      </div>
+    </div>`).join('');
+}
+function showRiderStory(i){
+  const r=RIDERS[i];
+  openSheet(`<div class="sheet-title"> ${r.name}'s Story</div>
+    <div style="text-align:center;margin-bottom:18px;">
+      <img src="${r.img}" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);" onerror="this.style.background='var(--bg3)'">
+      <div style="font-family:'Fraunces',serif;font-size:18px;font-weight:700;margin-top:10px;">${r.name}</div>
+      <div style="font-size:12px;color:var(--text2);">${r.since} ·  ${r.rating} rating</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:18px;">
+      <div style="background:var(--bg2);border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--teal);">${r.earn}</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Daily earnings</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--blue);">${r.deliveries.toLocaleString()}</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Deliveries</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:700;color:var(--yellow);">₹5L</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">Insured</div>
+      </div>
+    </div>
+    <div style="background:rgba(0,191,165,.07);border:1px solid rgba(0,191,165,.2);border-radius:14px;padding:14px;font-size:13px;color:var(--text2);line-height:1.7;">
+      "UrbanKart is the only platform that pays us <strong style="color:var(--teal);">₹42 minimum per delivery</strong> — even on slow days. The GPS speed cap keeps us safe. I used to dread peak hours. Now I don't."
+    </div>`);
+}
+
+// 
+//  SMART REORDER
+// 
+function renderSmartReorder(){
+  const card=document.getElementById('reorderCard');
+  const list=document.getElementById('reorderList');
+  if(!card||!list) return;
+  // After user has placed orders, suggest previously bought items
+  const pastItems=orders.length>0
+    ? orders.flatMap(o=>o.items).slice(0,3)
+    : [{id:1,name:'Full Cream Milk',img:PRODUCTS[0].img},{id:23,name:'Bananas',img:PRODUCTS[22].img},{id:10,name:'Broccoli',img:PRODUCTS[9].img}];
+  const hints=['Last bought 3 days ago','Running low?','You buy this weekly'];
+  card.style.display='block';
+  list.innerHTML=pastItems.map((item,i)=>`
+    <div class="reorder-item">
+      <img class="reorder-img" src="${item.img||PRODUCTS.find(p=>p.id===item.id)?.img||''}" alt="${item.name}" onerror="this.style.background='var(--bg3)'">
+      <div class="reorder-info">
+        <div class="reorder-name">${item.name}</div>
+        <div class="reorder-hint"> ${hints[i%hints.length]}</div>
+      </div>
+      <button class="reorder-btn" onclick="quickReorder(${item.id||1})">+ Add</button>
+    </div>`).join('');
+}
+function quickReorder(id){
+  const p=PRODUCTS.find(x=>x.id===id)||PRODUCTS[0];
+  cart[p.id]=(cart[p.id]||0)+1;
+  refreshQtyRow(p.id); updateBadge();
+  loyaltyPoints+=2; updateLoyaltyDisplay();
+  toast(`${p.name} added (quick reorder)`,'success');
+}
+
+// Close overlay on backdrop click / ESC
+document.getElementById('overlay').addEventListener('click',function(e){if(e.target===this)closeSheet();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
+</script>
+</body>
+</html>
